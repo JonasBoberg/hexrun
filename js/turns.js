@@ -1,0 +1,173 @@
+// ================= TURN FLOW =================
+function beginPlayerTurn(firstLevel){
+  if(!firstLevel) game.turnNumber++;
+  game.turn='player'; game.turnActionsUsed=0;
+  for(const u of game.units){ u.usedActions=new Set(); } // firstMoveUsed resets only at level start (Juggernaut = once per level)
+  // start-of-turn regen
+  if(run.global.regenPerTurn>0){ for(const u of alivePlayers()) healUnit(u, run.global.regenPerTurn); }
+  clearPreview(); selectedUnit=null; busy=false;
+  renderHud(); renderUnitCards();
+}
+
+function actionsRemaining(){ return Math.max(0, 2 - game.turnActionsUsed); }
+
+function afterPlayerAction(){
+  // carry hp to run state
+  for(const u of game.units){ if(u.runRef){u.runRef.hp=u.hp; u.runRef.wasDead=u.dead;} }
+  renderUnitCards(); renderHud();
+  if(checkLevelEnd()) return;             // win/lose -> busy stays true
+  if(actionsRemaining()===0){ busy=false; endPlayerTurn(); return; }
+  busy=false;                             // turn continues -> re-enable input
+  renderUnitCards(); renderHud();
+}
+
+function consumeAction(unit, type){
+  unit.usedActions.add(type);
+  game.turnActionsUsed = Math.min(2, game.turnActionsUsed+1);
+}
+async function performMove(unit, hex){
+  busy=true;
+  const from={...unit.hex};
+  unit.hex={...hex};
+  if(unit.firstMoveBonus && !unit.firstMoveUsed) unit.firstMoveUsed=true;
+  consumeAction(unit,'walk');
+  startMoveAnim(unit, from, hex);
+  pushLog("p", unit.type+" moves.");
+  renderHud(); renderUnitCards();
+  await sleep(ANIM_MOVE+10);
+  afterPlayerAction();
+}
+async function performAbility(unit, th){
+  busy=true;
+  consumeAction(unit,'ability');
+  const ab=computeAbility(unit); ab.cast(th);
+  renderHud(); renderUnitCards();
+  await sleep(ABILITY_DUR);
+  afterPlayerAction();
+}
+async function performWait(unit){
+  busy=true;
+  consumeAction(unit,'wait');
+  pushLog("p", unit.type+" waits.");
+  renderHud(); renderUnitCards();
+  await sleep(140);
+  afterPlayerAction();
+}
+async function performRetreat(unit){
+  busy=true;
+  let target={...unit.spawn};
+  if(isOccupied(target.q,target.r) || isObstacle(target.q,target.r) || (isWater(target.q,target.r)&&!canStandOnWater(unit))){
+    // nearest empty hex to spawn
+    let best=null,bd=1e9;
+    for(const h of MAP.values()){ if(isObstacle(h.q,h.r)||(isWater(h.q,h.r)&&!canStandOnWater(unit))||isOccupied(h.q,h.r)) continue;
+      const dd=hexDistance(unit.spawn,h); if(dd<bd){bd=dd;best=h;} }
+    if(best) target=best;
+  }
+  const from={...unit.hex};
+  unit.hex=target;
+  consumeAction(unit,'retreat');
+  startMoveAnim(unit, from, target);
+  pushLog("p", unit.type+" retreats to spawn.");
+  renderHud(); renderUnitCards();
+  await sleep(ANIM_MOVE+10);
+  afterPlayerAction();
+}
+
+function endPlayerTurn(){
+  if(busy) return;
+  if(game.over) return;
+  if(actionsRemaining()>0){ /* allow early end */ }
+  enemyTurn();
+}
+
+async function enemyTurn(){
+  run.turns++;
+  busy=true; game.turn='enemy'; selectedUnit=null; hoveredUnit=null; hoveredEnemy=null; clearPreview(); renderHud(); renderUnitCards();
+  for(const e of aliveEnemies().slice()){
+    await sleep(300);
+    if(game.over) break;
+    await enemyAct(e);
+    renderUnitCards(); renderHud();
+    if(checkLevelEnd()) { busy=false; return; }
+  }
+  await sleep(180);
+  if(game.over) return;
+  beginPlayerTurn(false);
+}
+
+async function enemyAct(e){
+  const target=nearestPlayer(e.hex); if(!target) return;
+  const dist=hexDistance(e.hex,target.hex);
+  // in range: lunge + strike
+  if(dist<=e.range&&canAttackHex(e.hex,target.hex,e.range)){
+    startLungeAnim(e, target.hex, HEX_SIZE*0.5);
+    await sleep(ANIM_LUNGE);
+    dealDamage(e,target,e.attack);
+    renderUnitCards(); renderHud();
+    await sleep(ANIM_HIT);
+    return;
+  }
+  // move toward target, one animated step at a time
+  const path=bfsPath(e.hex,target.hex,e);
+  const movePath=path.slice(0,effectiveSpeed(e));
+  while(movePath.length&&isWater(movePath[movePath.length-1].q,movePath[movePath.length-1].r)) movePath.pop();
+  for(const step of movePath){
+    if(isOccupied(step.q,step.r)) break;
+    slideUnitTo(e, step, ANIM_ENEMY_STEP);
+    await sleep(ANIM_ENEMY_STEP+10);
+    if(isWater(e.hex.q,e.hex.r)) continue;
+    const nd=hexDistance(e.hex,target.hex);
+    if(nd<=e.range&&canAttackHex(e.hex,target.hex,e.range)){
+      startLungeAnim(e, target.hex, HEX_SIZE*0.5);
+      await sleep(ANIM_LUNGE);
+      dealDamage(e,target,e.attack);
+      renderUnitCards(); renderHud();
+      await sleep(ANIM_HIT);
+      break;
+    }
+  }
+  pushLog("e", (ENEMY_DEFS[e.type]?.name||e.type)+" advances.");
+}
+
+function bfsPath(start, goal, unit){
+  const sk=key(start), gk=key(goal);
+  const prev=new Map(); const visited=new Set([sk]); const queue=[start];
+  while(queue.length){
+    const cur=queue.shift();
+    if(key(cur)===gk) break;
+    for(let d=0;d<6;d++){
+      const n=hexNeighbor(cur,d); const k=key(n);
+      if(visited.has(k)||!inMap(n.q,n.r)||isObstacle(n.q,n.r)) continue;
+      if(isWater(n.q,n.r)&&!canCrossWater(unit)) continue;
+      if(isOccupied(n.q,n.r) && k!==gk) continue;
+      visited.add(k); prev.set(k,cur); queue.push(n);
+    }
+  }
+  if(!prev.has(gk)) return [];
+  const path=[]; let cur=goal;
+  while(key(cur)!==sk){ path.unshift(cur); cur=prev.get(key(cur)); }
+  return path;
+}
+
+function checkLevelEnd(){
+  if(game.over) return true;
+  // win: a player standing on any enemy spawn (green) hex
+  if(alivePlayers().some(u=>game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
+    winLevel(); return true;
+  }
+  // lose: no alive players
+  if(alivePlayers().length===0){ loseRun(); return true; }
+  return false;
+}
+
+function winLevel(){
+  game.over=true; busy=true;
+  run.depth=Math.max(run.depth,game.level);
+  pushLog("p","You reached the enemy spawn — level cleared!");
+  setTimeout(()=>showUpgrades(), 500);
+}
+function loseRun(){
+  game.over=true; busy=true;
+  pushLog("e","Both units down. Run ends at level "+game.level+".");
+  setTimeout(()=>showGameOver(), 500);
+}

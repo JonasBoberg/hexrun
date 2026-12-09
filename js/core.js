@@ -1,0 +1,434 @@
+"use strict";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* =========================================================================
+   HEXRUN — turn-based hex roguelite
+   Unit art is loaded from the local champion_sprites and enemy_sprites folders.
+   ========================================================================= */
+
+// ----- SPRITES -----
+// Glyph badges distinguish classes while each archetype uses its own portrait.
+const SPRITE_PATHS = {
+  Ranger:'champion_sprites/Ranger_ingame.png',
+  Medic:'champion_sprites/Medic_ingame.png',
+  Tank:'champion_sprites/Elephant_ingame.png',
+  Runner:'champion_sprites/Hamstronaut_ingame.png',
+  Magician:'champion_sprites/Magician_ingame.png',
+  'Water Guardian':'champion_sprites/Water_Guardian_ingame.png',
+  grunt:'enemy_sprites/Spider_ingame.png',
+  brute:'enemy_sprites/Brute_ingame.png',
+  archer:'enemy_sprites/Archer_ingame.png',
+};
+const SPRITE_BOUNDS = {
+  'champion_sprites/Ranger_ingame.png':[15,15,495,575],
+  'champion_sprites/Medic_ingame.png':[114,148,923,875],
+  'champion_sprites/Elephant_ingame.png':[121,348,900,1131],
+  'champion_sprites/Hamstronaut_ingame.png':[204,110,782,930],
+  'champion_sprites/Magician_ingame.png':[28,22,496,525],
+  'enemy_sprites/Spider_ingame.png':[140,130,880,894],
+  'enemy_sprites/Brute_ingame.png':[23,15,470,563],
+  'enemy_sprites/Archer_ingame.png':[8,13,489,571],
+};
+const SPRITES = {};
+const spriteTypesByPath=new Map();
+for(const [type,path] of Object.entries(SPRITE_PATHS)){
+  if(!spriteTypesByPath.has(path)) spriteTypesByPath.set(path,[]);
+  spriteTypesByPath.get(path).push(type);
+}
+for(const [path,types] of spriteTypesByPath){
+  const image=new Image();
+  image.onload=()=>{ for(const type of types) SPRITES[type]=image; };
+  image.onerror=()=>console.error('Unable to load sprite: '+path);
+  image.src=path;
+}
+
+// ================= HEX MATH (pointy-top, axial) =================
+const SQRT3 = Math.sqrt(3);
+let HEX_SIZE = 36;
+const HEX_DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+// Each offset is a two-hex jump along one of the even-hour directions.
+const MAGICIAN_MOVE_DIRS = [[1,-2],[2,-1],[1,1],[-1,2],[-2,1],[-1,-1]];
+const key = h => h.q+","+h.r;
+function hexNeighbor(h, dir){ return {q:h.q+HEX_DIRS[dir][0], r:h.r+HEX_DIRS[dir][1]}; }
+function hexDistance(a,b){ return (Math.abs(a.q-b.q)+Math.abs(a.q+a.r-b.q-b.r)+Math.abs(a.r-b.r))/2; }
+function hexToPixel(h, size=HEX_SIZE){ return {x: size*SQRT3*(h.q+h.r/2), y: size*1.5*h.r}; }
+function pixelToHex(x,y,size=HEX_SIZE){
+  const q=(SQRT3/3*x - 1/3*y)/size, r=(2/3*y)/size;
+  return hexRound(q,r);
+}
+function hexRound(qf,rf){
+  const sf=-qf-rf;
+  let rq=Math.round(qf), rr=Math.round(rf), rs=Math.round(sf);
+  const dq=Math.abs(rq-qf), dr=Math.abs(rr-rf), ds=Math.abs(rs-sf);
+  if(dq>dr&&dq>ds) rq=-rr-rs; else if(dr>ds) rr=-rq-rs;
+  return {q:rq,r:rr};
+}
+function hexLineBetween(a,b){
+  const N=hexDistance(a,b); const out=[];
+  for(let i=0;i<=N;i++){ const t=N? i/N:0;
+    out.push(hexRound(a.q+(b.q-a.q)*t, a.r+(b.r-a.r)*t)); }
+  return out;
+}
+function lineFrom(start, dir, range, stopAtObstacle=true){
+  const out=[]; let cur=start;
+  for(let i=0;i<range;i++){ cur=hexNeighbor(cur,dir); const k=key(cur);
+    if(!MAP.has(k)) break;
+    const terrain=MAP.get(k).terrain;
+    if(stopAtObstacle && terrain==='mountain') break;
+    if(terrain==='water'){
+      if(range<=1) break;
+      continue;
+    }
+    out.push({...cur}); }
+  return out;
+}
+function directionBetween(a,b){
+  for(let d=0;d<6;d++){ const n=hexNeighbor(a,d); if(n.q===b.q&&n.r===b.r) return d; }
+  return -1;
+}
+function offsetToAxial(col,row){ // pointy-top, odd-r
+  return {q: col - ((row-(row&1))>>1), r: row};
+}
+
+// ================= MAP =================
+const MAP_COLS=8, MAP_ROWS=10;
+const MAP = new Map();       // "q,r" -> {q,r,col,row,type,terrain}
+const MOUNTAIN_COUNT=6, WATER_COUNT=8;
+let lastTerrainLayout='';
+// The enemy's green goal spawns are at the top; the player starts at the bottom.
+const PLAYER_SPAWN_CR = [[3,9],[4,9]];
+const ENEMY_SPAWN_GREEN = [[3,0],[4,0]];
+const ENEMY_SPAWN_EXTRA = [[2,0],[5,0],[3,1],[4,1],[2,1],[5,1],[3,2],[4,2]];
+let PLAYER_SPAWNS=[], ENEMY_SPAWNS=[]; // axial hexes, filled by buildMap
+
+function buildMap(){
+  MAP.clear();
+  const candidates=[];
+  const reserved=new Set([...PLAYER_SPAWN_CR,...ENEMY_SPAWN_GREEN,...ENEMY_SPAWN_EXTRA].map(([col,row])=>col+','+row));
+  for(let row=0;row<MAP_ROWS;row++){
+    for(let col=0;col<MAP_COLS;col++){
+      const {q,r}=offsetToAxial(col,row);
+      MAP.set(key({q,r}), {q,r,col,row,type:'land',terrain:'land'});
+      if(!reserved.has(col+','+row)) candidates.push({q,r,col,row});
+    }
+  }
+  for(let i=candidates.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
+  }
+  const mountains=candidates.slice(0,MOUNTAIN_COUNT);
+  const waters=candidates.slice(MOUNTAIN_COUNT,MOUNTAIN_COUNT+WATER_COUNT);
+  const layout=mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';');
+  if(layout===lastTerrainLayout && candidates.length>MOUNTAIN_COUNT+WATER_COUNT){
+    mountains[0]=candidates[MOUNTAIN_COUNT+WATER_COUNT];
+  }
+  lastTerrainLayout=mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';');
+  for(const h of mountains) MAP.get(key(h)).terrain='mountain';
+  for(const h of waters) MAP.get(key(h)).terrain='water';
+  PLAYER_SPAWNS=PLAYER_SPAWN_CR.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
+  ENEMY_SPAWNS =ENEMY_SPAWN_GREEN.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
+  for(const s of PLAYER_SPAWNS){ const h=MAP.get(key(s)); if(h) h.type='pspawn'; }
+  for(const s of ENEMY_SPAWNS){  const h=MAP.get(key(s)); if(h) h.type='espawn'; }
+}
+function terrainAt(q,r){ const h=MAP.get(key({q,r})); return h?h.terrain:null; }
+function isObstacle(q,r){ return terrainAt(q,r)==='mountain' || !inMap(q,r); }
+function isWater(q,r){ return terrainAt(q,r)==='water'; }
+function inMap(q,r){ return MAP.has(key({q,r})); }
+
+// ================= UNITS =================
+const UNIT_DEFS = {
+  Ranger:   { hp:5, speed:2, attack:3, range:4, glyph:'R', color:'#5ad1c5',
+    desc:'Pierces a line of 4 hexes in a chosen direction AND the opposite direction, damaging every enemy on both lines.' },
+  Medic:    { hp:6, speed:2, heal:2, glyph:'M', color:'#7aa2ff',
+    desc:'Heals itself and its teammate for 2 HP (scales with upgrades).' },
+  Tank:     { hp:8, speed:1, attack:2, knockback:4, glyph:'T', color:'#ffd166',
+    desc:'Knocks back every adjacent enemy 4 hexes (straight line away) and deals 2 damage.' },
+  Runner:   { hp:1, speed:3, attack:2, aoeRange:2, glyph:'N', color:'#7ee787',
+    desc:'Moves up to its speed in a straight line along the 1, 3, 5, 7, 9, and 11 o’clock directions. Deals 2 damage to all enemies within 2 hexes.' },
+  Magician: { hp:4, speed:2, glyph:'G', color:'#c084fc',
+    desc:'Jumps exactly two hexes in a 12, 2, 4, 6, 8, or 10 o’clock direction, never to an adjacent hex. Can swap places with its teammate.' },
+  'Water Guardian': { hp:5, speed:2, attack:2, range:2, glyph:'W', color:'#63d9ef',
+    desc:'Walks on water. Attacks one hex two spaces away in a Magician direction for 2 damage. On water, the attack splashes to adjacent hexes and heals 1 HP per enemy hit.' },
+};
+const UNIT_LIST = ['Ranger','Medic','Tank','Runner','Magician','Water Guardian'];
+
+const ENEMY_DEFS = {
+  grunt:  { name:'Grunt',  hp:4, speed:2, attack:2, range:1, glyph:'g', color:'#ff8b6b' },
+  brute:  { name:'Brute',  hp:9, speed:1, attack:3, range:1, glyph:'b', color:'#e14b4b' },
+  archer: { name:'Archer', hp:3, speed:2, attack:2, range:3, glyph:'a', color:'#ff5e9c' },
+};
+
+// persistent run state
+let run = null;
+function freshRun(chosen){
+  return {
+    chosen,                            // ['Ranger','Medic']
+    level:1, depth:0,
+    turns:0, kills:0,
+    units: chosen.map(t=>({type:t, hp:UNIT_DEFS[t].hp, maxHp:UNIT_DEFS[t].hp, wasDead:false})),
+    global:{ hpAllBonus:0, fullHealStart:false, shieldStart:false, regenPerTurn:0, lifesteal:false, enemySpeedMalus:0 },
+    buffs:{
+      Ranger:{hpBonus:0,speedBonus:0,attack:0,range:0},
+      Medic:{hpBonus:0,healBonus:0},
+      Tank:{hpBonus:0,attack:0,knockback:0,firstMoveBonus:false},
+      Runner:{hpBonus:0,speedBonus:0,attack:0},
+      Magician:{hpBonus:0,swapHeal:false},
+      'Water Guardian':{hpBonus:0,speedBonus:0,attack:0,range:0},
+    },
+    upgradesTaken:[],
+  };
+}
+
+// live game state
+let game = null;
+let selectedUnit=null, hoveredUnit=null, hoveredEnemy=null;
+let preview = {walkable:new Set(), targets:new Set(), affected:new Set()};
+let pulseT=0, lastTs=0;
+let busy=false; // disables input during enemy turn / animations
+// animation timings (ms)
+const ANIM_MOVE=260, ANIM_ENEMY_STEP=190, ANIM_LUNGE=170, ANIM_HIT=340, ANIM_KB=260, ABILITY_DUR=480;
+const easeInOut = k => k<0.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+
+function makeUnit(type, owner, spawnHex, playerIndex){
+  const isPlayer = owner==='player';
+  const d = isPlayer ? UNIT_DEFS[type] : ENEMY_DEFS[type];
+  if(!d) throw new Error("No def for unit type: "+type);
+  const b = isPlayer ? run.buffs[type] : null;
+  const maxHp = d.hp + (isPlayer ? ((b.hpBonus||0) + run.global.hpAllBonus) : 0);
+  const carried = isPlayer ? run.units[playerIndex] : null;
+  let hp;
+  if(isPlayer){
+    if(run.global.fullHealStart || carried.wasDead) hp=maxHp;
+    else hp = Math.min(carried.hp, maxHp);
+    carried.wasDead=false; carried.hp=hp; carried.maxHp=maxHp;
+  } else { hp=maxHp; }
+  const u = {
+    type, owner,
+    glyph:d.glyph, color:d.color,
+    spawn:{...spawnHex}, hex:{...spawnHex},
+    maxHp, hp,
+    speed: d.speed + (isPlayer ? (b.speedBonus||0) : 0),
+    attack:(d.attack||0) + (isPlayer ? (b.attack||0) : 0),
+    range:(d.range||0) + (isPlayer ? (b.range||0) : 0),
+    heal:(d.heal||0) + (isPlayer ? (b.healBonus||0) : 0),
+    knockback:(d.knockback||0) + (isPlayer ? (b.knockback||0) : 0),
+    aoeRange: d.aoeRange||0,
+    firstMoveBonus: isPlayer && !!b.firstMoveBonus, firstMoveUsed:false,
+    shield: isPlayer && run.global.shieldStart ? 1 : 0,
+    swapHeal: isPlayer && type==='Magician' ? !!b.swapHeal : false,
+    usedActions:new Set(), anim:null, dead:false,
+  };
+  if(isPlayer) u.runRef = carried;
+  return u;
+}
+
+function enemyRoster(level){
+  const r=[];
+  if(level===1) r.push('grunt');
+  else if(level===2) r.push('grunt','grunt');
+  else if(level===3) r.push('grunt','grunt','brute');
+  else if(level===4) r.push('grunt','grunt','brute','grunt');
+  else if(level===5) r.push('grunt','brute','archer','grunt','brute');
+  else {
+    const g=Math.min(2+Math.floor(level/3),4);
+    const bt=Math.min(1+Math.floor((level-2)/3),3);
+    const a=Math.min(Math.floor((level-3)/3),2);
+    for(let i=0;i<g;i++) r.push('grunt');
+    for(let i=0;i<bt;i++) r.push('brute');
+    for(let i=0;i<a;i++) r.push('archer');
+  }
+  return r;
+}
+
+function startLevel(level){
+  buildMap();
+  const units=[];
+  run.chosen.forEach((t,i)=>{
+    const sp=offsetToAxial(PLAYER_SPAWN_CR[i][0],PLAYER_SPAWN_CR[i][1]);
+    units.push(makeUnit(t,'player',sp,i));
+  });
+  const roster=enemyRoster(level);
+  const enemies=[];
+  const scale = (def)=>({hp:def.hp+level, attack:def.attack+Math.floor(level/3)});
+  const enemySlots=[...ENEMY_SPAWN_GREEN, ...ENEMY_SPAWN_EXTRA];
+  roster.forEach((t,i)=>{
+    const def=ENEMY_DEFS[t]; const sc=scale(def);
+    const cr=enemySlots[i%enemySlots.length];
+    const sp=offsetToAxial(cr[0],cr[1]);
+    const e=makeUnit(t,'enemy',sp);
+    e.maxHp=sc.hp; e.hp=sc.hp;
+    e.attack=sc.attack; e.range=def.range;
+    enemies.push(e);
+  });
+  game={
+    level, units, enemies,
+    playerSpawns:PLAYER_SPAWNS.map(s=>({...s})),
+    enemySpawns:ENEMY_SPAWNS.map(s=>({...s})),   // green hexes = win targets
+    turnActionsUsed:0, turnNumber:1,
+    turn:'player', log:[], over:false,
+    flashes:[], floaters:[],
+  };
+  selectedUnit=null; hoveredUnit=null; clearPreview();
+  // start-of-turn regen for player handled in beginPlayerTurn
+  beginPlayerTurn(true);
+  pushLog("p", "Level "+level+" begins — "+enemies.length+" enemy unit(s).");
+  renderHud(); renderUnitCards(); fitCanvas();
+}
+
+// ================= HELPERS =================
+function allUnits(){ return game.units.concat(game.enemies); }
+function alivePlayers(){ return game.units.filter(u=>!u.dead); }
+function aliveEnemies(){ return game.enemies.filter(u=>!u.dead); }
+function unitAt(q,r){ return allUnits().find(u=>!u.dead && u.hex.q===q && u.hex.r===r); }
+function enemyAt(h){ return game.enemies.find(u=>!u.dead && u.hex.q===h.q && u.hex.r===h.r); }
+function playerAt(h){ return game.units.find(u=>!u.dead && u.hex.q===h.q && u.hex.r===h.r); }
+function isOccupied(q,r){ return !!unitAt(q,r); }
+function otherPlayer(unit){ return game.units.find(u=>u!==unit && !u.dead); }
+
+function effectiveSpeed(u){
+  if(u.owner==='player' && u.firstMoveBonus && !u.firstMoveUsed) return u.speed+1;
+  if(u.owner==='enemy'){ const mal=Math.max(0,run.global.enemySpeedMalus); return Math.max(1,u.speed-mal); }
+  return u.speed;
+}
+
+function nearestPlayer(from){
+  let best=null, bd=1e9;
+  for(const p of alivePlayers()){ const d=hexDistance(from,p.hex); if(d<bd){bd=d;best=p;} }
+  return best;
+}
+
+function clearPreview(){ preview={walkable:new Set(), targets:new Set(), affected:new Set()}; }
+
+function computeWalkable(unit){
+  if(unit.type==='Magician') return computeMagicianWalkable(unit);
+  if(unit.type==='Runner') return computeDirectionalWalkable(unit,HEX_DIRS,effectiveSpeed(unit));
+
+  const speed=effectiveSpeed(unit);
+  const visited=new Map(); visited.set(key(unit.hex),0);
+  const queue=[unit.hex]; const reach=new Set();
+  while(queue.length){
+    const cur=queue.shift(); const steps=visited.get(key(cur));
+    if(steps>=speed) continue;
+    for(let d=0;d<6;d++){
+      const n=hexNeighbor(cur,d); const k=key(n);
+      if(visited.has(k)||!inMap(n.q,n.r)||isObstacle(n.q,n.r)||isOccupied(n.q,n.r)) continue;
+      if(isWater(n.q,n.r)&&!canCrossWater(unit)) continue;
+      visited.set(k,steps+1);
+      if(!isWater(n.q,n.r)||canStandOnWater(unit)) reach.add(k);
+      queue.push(n);
+    }
+  }
+  return reach;
+}
+
+function canCrossWater(unit){
+  return canStandOnWater(unit) || effectiveSpeed(unit)>1 || unit.range>1;
+}
+
+function canStandOnWater(unit){
+  return unit.type==='Water Guardian';
+}
+
+function computeMagicianWalkable(unit){
+  const reach=new Set();
+  for(const [dq,dr] of MAGICIAN_MOVE_DIRS){
+    const next={q:unit.hex.q+dq,r:unit.hex.r+dr};
+    if(!inMap(next.q,next.r)||isObstacle(next.q,next.r)||isWater(next.q,next.r)||isOccupied(next.q,next.r)) continue;
+    const between=hexLineBetween(unit.hex,next).slice(1,-1);
+    if(between.some(h=>isObstacle(h.q,h.r))) continue;
+    reach.add(key(next));
+  }
+  return reach;
+}
+
+function computeDirectionalWalkable(unit,directions,maxSteps){
+  const reach=new Set();
+  for(const [dq,dr] of directions){
+    let cur=unit.hex;
+    for(let step=1;step<=maxSteps;step++){
+      const next={q:cur.q+dq,r:cur.r+dr};
+      const k=key(next);
+      if(!inMap(next.q,next.r)||isObstacle(next.q,next.r)||isOccupied(next.q,next.r)) break;
+      if(isWater(next.q,next.r)){
+        if(!canCrossWater(unit)) break;
+        cur=next;
+        continue;
+      }
+      reach.add(k);
+      cur=next;
+    }
+  }
+  return reach;
+}
+
+function canAttackHex(from,to,range){
+  if(hexDistance(from,to)>range) return false;
+  const between=hexLineBetween(from,to).slice(1,-1);
+  for(const h of between){
+    const terrain=terrainAt(h.q,h.r);
+    if(terrain==='mountain' || (terrain==='water'&&range<=1)) return false;
+  }
+  return true;
+}
+
+function attackableHexesInRange(center,range){
+  return [...MAP.values()].filter(h=>h.terrain==='land'&&!(h.q===center.q&&h.r===center.r))
+    .filter(h=>hexDistance(center,h)<=range&&canAttackHex(center,h,range));
+}
+
+// returns {targets:Set, affected:Set, cast:fn}
+function computeAbility(unit){
+  const d=UNIT_DEFS[unit.type];
+  if(unit.type==='Ranger'){
+    const targets=new Set(), affected=new Set();
+    for(let dir=0;dir<6;dir++){
+      for(const h of lineFrom(unit.hex,dir,unit.range)){ targets.add(key(h)); if(enemyAt(h)) affected.add(key(h)); }
+    }
+    return {targets, affected, cast:(th)=>rangerCast(unit,th)};
+  }
+  if(unit.type==='Medic'){
+    const targets=new Set([key(unit.hex)]); const ally=otherPlayer(unit);
+    if(ally) targets.add(key(ally.hex));
+    const affected=new Set(targets);
+    return {targets, affected, cast:()=>medicCast(unit)};
+  }
+  if(unit.type==='Tank'){
+    const affected=new Set();
+    for(let d=0;d<6;d++){ const n=hexNeighbor(unit.hex,d); const e=enemyAt(n); if(e) affected.add(key(n)); }
+    const targets=new Set([key(unit.hex)]); // self-cast
+    return {targets, affected, cast:()=>tankCast(unit)};
+  }
+  if(unit.type==='Runner'){
+    const affected=new Set();
+    for(const h of hexesInRange(unit.hex,unit.aoeRange)){ if(canAttackHex(unit.hex,h,unit.aoeRange)&&enemyAt(h)) affected.add(key(h)); }
+    const targets=new Set([key(unit.hex)]);
+    return {targets, affected, cast:()=>runnerCast(unit)};
+  }
+  if(unit.type==='Magician'){
+    const ally=otherPlayer(unit);
+    const targets=new Set(); if(ally) targets.add(key(ally.hex));
+    const affected=new Set(targets);
+    return {targets, affected, cast:()=>mageCast(unit)};
+  }
+  if(unit.type==='Water Guardian'){
+    const targets=new Set(), affected=new Set();
+    const standingOnWater=isWater(unit.hex.q,unit.hex.r);
+    for(const [dq,dr] of MAGICIAN_MOVE_DIRS){
+      const target={q:unit.hex.q+dq,r:unit.hex.r+dr};
+      if(!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||!canAttackHex(unit.hex,target,unit.range)) continue;
+      targets.add(key(target));
+      const impact=standingOnWater?[target,...HEX_DIRS.map((_,d)=>hexNeighbor(target,d))]:[target];
+      for(const h of impact){
+        if(!inMap(h.q,h.r)||!canAttackHex(unit.hex,h,Math.max(unit.range,hexDistance(unit.hex,h)))) continue;
+        if(enemyAt(h)) affected.add(key(h));
+      }
+    }
+    return {targets, affected, cast:th=>waterGuardianCast(unit,th)};
+  }
+  return {targets:new Set(), affected:new Set(), cast:()=>{}};
+}
+
+function hexesInRange(center,range){
+  const out=[];
+  for(const h of MAP.values()){ if(hexDistance(center,h)<=range && !(h.q===center.q&&h.r===center.r)) out.push(h); }
+  return out;
+}
