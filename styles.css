@@ -96,6 +96,11 @@
   .upCard .icon{font-size:1.7rem; margin-bottom:8px}
   .upCard .tt{font-weight:800; margin-bottom:6px; color:var(--acc)}
   .upCard .dd{font-size:.85rem; color:#cdd6f0; line-height:1.4}
+  .upCard .tierBadge{display:inline-block; margin-bottom:10px; padding:3px 9px; border:1px solid currentColor; border-radius:999px; font-size:.68rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase}
+  .upCard.bronze{border-color:rgba(205,145,82,.55)}
+  .upCard.bronze .tierBadge{color:#e0ad74; background:rgba(205,145,82,.1)}
+  .upCard.silver{border-color:rgba(174,199,255,.7)}
+  .upCard.silver .tierBadge{color:#c4d5ff; background:rgba(174,199,255,.1)}
 
   /* ---------- Game over ---------- */
   #gameOverScreen{padding-top:clamp(40px,10vh,90px); text-align:center}

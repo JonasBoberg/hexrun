@@ -97,9 +97,9 @@ function chooseActionChoice(action){
     ||selectedUnit!==pending.unit||pending.unit.dead) return;
 
   const {unit,hex}=pending;
-  if(action==='walk'&&!unit.usedActions.has('walk')&&computeWalkable(unit).has(key(hex))){
+  if(action==='walk'&&canUseAction(unit,'walk')&&computeWalkable(unit).has(key(hex))){
     performMove(unit,hex);
-  } else if(action==='ability'&&!unit.usedActions.has('ability')&&computeAbility(unit).targets.has(key(hex))){
+  } else if(action==='ability'&&canUseAction(unit,'ability')&&computeAbility(unit).targets.has(key(hex))){
     performAbility(unit,hex);
   }
 }
@@ -131,8 +131,8 @@ canvas.addEventListener('pointerdown', e=>{
 
   // Show a local choice when this hex is valid for both available actions.
   if(selectedUnit&&!selectedUnit.dead&&game.turn==='player'&&game.turnActionsUsed<2){
-    const canWalk=!selectedUnit.usedActions.has('walk')&&computeWalkable(selectedUnit).has(k);
-    const canUseAbility=!selectedUnit.usedActions.has('ability')&&computeAbility(selectedUnit).targets.has(k);
+    const canWalk=canUseAction(selectedUnit,'walk')&&computeWalkable(selectedUnit).has(k);
+    const canUseAbility=canUseAction(selectedUnit,'ability')&&computeAbility(selectedUnit).targets.has(k);
     if(canWalk&&canUseAbility){ showActionChoice(selectedUnit,h,e); return; }
     if(canWalk){ performMove(selectedUnit,{q:h.q,r:h.r}); return; }
     if(canUseAbility){ performAbility(selectedUnit,{q:h.q,r:h.r}); return; }
@@ -147,8 +147,8 @@ canvas.addEventListener('pointerdown', e=>{
 
 // buttons
 document.getElementById('endTurnBtn').onclick=()=>{ if(!busy) endPlayerTurn(); };
-document.getElementById('waitBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&!selectedUnit.usedActions.has('wait')&&game.turnActionsUsed<2&&!busy) performWait(selectedUnit); };
-document.getElementById('retreatBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&!selectedUnit.usedActions.has('retreat')&&game.turnActionsUsed<2&&!busy) performRetreat(selectedUnit); };
+document.getElementById('waitBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'wait')&&game.turnActionsUsed<2&&!busy) performWait(selectedUnit); };
+document.getElementById('retreatBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'retreat')&&game.turnActionsUsed<2&&!busy) performRetreat(selectedUnit); };
 document.getElementById('restartBtn').onclick=()=>{ if(confirm('Abandon this run and return to menu?')){ setScreen('menuScreen'); } };
 function openHelp(){
   helpOpener=document.activeElement;

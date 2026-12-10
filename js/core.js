@@ -59,7 +59,7 @@ function hexRound(qf,rf){
   const sf=-qf-rf;
   let rq=Math.round(qf), rr=Math.round(rf), rs=Math.round(sf);
   const dq=Math.abs(rq-qf), dr=Math.abs(rr-rf), ds=Math.abs(rs-sf);
-  if(dq>dr&&dq>ds) rq=-rr-rs; else if(dr>ds) rr=-rq-rs;
+  if(dq>=dr&&dq>=ds) rq=-rr-rs; else if(dr>=ds) rr=-rq-rs;
   return {q:rq,r:rr};
 }
 function hexLineBetween(a,b){
@@ -68,16 +68,12 @@ function hexLineBetween(a,b){
     out.push(hexRound(a.q+(b.q-a.q)*t, a.r+(b.r-a.r)*t)); }
   return out;
 }
-function lineFrom(start, dir, range, stopAtObstacle=true){
+function lineFrom(start, dir, range){
   const out=[]; let cur=start;
   for(let i=0;i<range;i++){ cur=hexNeighbor(cur,dir); const k=key(cur);
     if(!MAP.has(k)) break;
     const terrain=MAP.get(k).terrain;
-    if(stopAtObstacle && terrain==='mountain') break;
-    if(terrain==='water'){
-      if(range<=1) break;
-      continue;
-    }
+    if(terrain==='mountain'||terrain==='water') break;
     out.push({...cur}); }
   return out;
 }
@@ -140,8 +136,8 @@ const UNIT_DEFS = {
     desc:'Pierces a line of 4 hexes in a chosen direction AND the opposite direction, damaging every enemy on both lines.' },
   Medic:    { hp:6, speed:2, heal:2, glyph:'M', color:'#7aa2ff',
     desc:'Heals itself and its teammate for 2 HP (scales with upgrades).' },
-  Tank:     { hp:8, speed:1, attack:2, knockback:4, glyph:'T', color:'#ffd166',
-    desc:'Knocks back every adjacent enemy 4 hexes (straight line away) and deals 2 damage.' },
+  Tank:     { hp:8, speed:1, attack:2, range:1, knockback:4, glyph:'T', color:'#ffd166',
+    desc:'Slams nearby enemies for 2 damage and knocks them back up to 4 hexes.' },
   Runner:   { hp:1, speed:3, attack:2, aoeRange:2, glyph:'N', color:'#7ee787',
     desc:'Moves up to its speed in a straight line along the 1, 3, 5, 7, 9, and 11 o’clock directions. Deals 2 damage to all enemies within 2 hexes.' },
   Magician: { hp:4, speed:2, glyph:'G', color:'#c084fc',
@@ -165,11 +161,11 @@ function freshRun(chosen){
     level:1, depth:0,
     turns:0, kills:0,
     units: chosen.map(t=>({type:t, hp:UNIT_DEFS[t].hp, maxHp:UNIT_DEFS[t].hp, wasDead:false})),
-    global:{ hpAllBonus:0, fullHealStart:false, shieldStart:false, regenPerTurn:0, lifesteal:false, enemySpeedMalus:0 },
+    global:{ hpAllBonus:0, fullHealStart:false, shieldStart:false, regenPerTurn:0, lifesteal:false, enemySpeedMalus:0, enemyAttackMalus:0, repeatActionsFirstTurns:false },
     buffs:{
       Ranger:{hpBonus:0,speedBonus:0,attack:0,range:0},
-      Medic:{hpBonus:0,healBonus:0},
-      Tank:{hpBonus:0,attack:0,knockback:0,firstMoveBonus:false},
+      Medic:{hpBonus:0,healBonus:0,speedBonus:0},
+      Tank:{hpBonus:0,speedBonus:0,attack:0,range:0,knockback:0,firstMoveBonus:false},
       Runner:{hpBonus:0,speedBonus:0,attack:0},
       Magician:{hpBonus:0,swapHeal:false},
       'Water Guardian':{hpBonus:0,speedBonus:0,attack:0,range:0},
@@ -225,13 +221,13 @@ function enemyRoster(level){
   const r=[];
   if(level===1) r.push('grunt');
   else if(level===2) r.push('grunt','grunt');
-  else if(level===3) r.push('grunt','grunt','brute');
-  else if(level===4) r.push('grunt','grunt','brute','grunt');
-  else if(level===5) r.push('grunt','brute','archer','grunt','brute');
+  else if(level===3) r.push('grunt','brute');
+  else if(level===4) r.push('grunt','grunt','brute');
+  else if(level===5) r.push('grunt','brute','archer');
   else {
-    const g=Math.min(2+Math.floor(level/3),4);
-    const bt=Math.min(1+Math.floor((level-2)/3),3);
-    const a=Math.min(Math.floor((level-3)/3),2);
+    const g=Math.min(2+Math.floor((level-6)/4),3);
+    const bt=Math.min(1+Math.floor((level-6)/5),2);
+    const a=Math.min(Math.max(0,Math.floor((level-7)/5)),2);
     for(let i=0;i<g;i++) r.push('grunt');
     for(let i=0;i<bt;i++) r.push('brute');
     for(let i=0;i<a;i++) r.push('archer');
@@ -248,7 +244,7 @@ function startLevel(level){
   });
   const roster=enemyRoster(level);
   const enemies=[];
-  const scale = (def)=>({hp:def.hp+level, attack:def.attack+Math.floor(level/3)});
+  const scale = (def)=>({hp:def.hp+level+1, attack:def.attack+Math.floor(level/3)});
   const enemySlots=[...ENEMY_SPAWN_GREEN, ...ENEMY_SPAWN_EXTRA];
   roster.forEach((t,i)=>{
     const def=ENEMY_DEFS[t]; const sc=scale(def);
@@ -256,7 +252,7 @@ function startLevel(level){
     const sp=offsetToAxial(cr[0],cr[1]);
     const e=makeUnit(t,'enemy',sp);
     e.maxHp=sc.hp; e.hp=sc.hp;
-    e.attack=sc.attack; e.range=def.range;
+    e.attack=Math.max(1,sc.attack-run.global.enemyAttackMalus); e.range=def.range;
     enemies.push(e);
   });
   game={
@@ -283,6 +279,11 @@ function enemyAt(h){ return game.enemies.find(u=>!u.dead && u.hex.q===h.q && u.h
 function playerAt(h){ return game.units.find(u=>!u.dead && u.hex.q===h.q && u.hex.r===h.r); }
 function isOccupied(q,r){ return !!unitAt(q,r); }
 function otherPlayer(unit){ return game.units.find(u=>u!==unit && !u.dead); }
+
+function canUseAction(unit,type){
+  if(!unit.usedActions.has(type)) return true;
+  return run.global.repeatActionsFirstTurns&&game.turnNumber<=2&&(type==='walk'||type==='ability');
+}
 
 function effectiveSpeed(u){
   if(u.owner==='player' && u.firstMoveBonus && !u.firstMoveUsed) return u.speed+1;
@@ -321,7 +322,7 @@ function computeWalkable(unit){
 }
 
 function canCrossWater(unit){
-  return canStandOnWater(unit) || effectiveSpeed(unit)>1 || unit.range>1;
+  return canStandOnWater(unit);
 }
 
 function canStandOnWater(unit){
@@ -334,7 +335,7 @@ function computeMagicianWalkable(unit){
     const next={q:unit.hex.q+dq,r:unit.hex.r+dr};
     if(!inMap(next.q,next.r)||isObstacle(next.q,next.r)||isWater(next.q,next.r)||isOccupied(next.q,next.r)) continue;
     const between=hexLineBetween(unit.hex,next).slice(1,-1);
-    if(between.some(h=>isObstacle(h.q,h.r))) continue;
+    if(between.some(h=>isObstacle(h.q,h.r)||isWater(h.q,h.r))) continue;
     reach.add(key(next));
   }
   return reach;
@@ -361,17 +362,35 @@ function computeDirectionalWalkable(unit,directions,maxSteps){
 }
 
 function canAttackHex(from,to,range){
-  if(hexDistance(from,to)>range) return false;
+  const distance=hexDistance(from,to);
+  if(distance>range) return false;
+  const blocksAttack=(h)=>{
+    const terrain=terrainAt(h.q,h.r);
+    return terrain==='mountain'||terrain==='water';
+  };
+  if(distance===2){
+    // A two-hex ray can pass through either of its two intermediate cells.
+    return HEX_DIRS
+      .map(([dq,dr])=>({q:from.q+dq,r:from.r+dr}))
+      .some(h=>inMap(h.q,h.r)&&hexDistance(h,to)===1&&!blocksAttack(h));
+  }
   const between=hexLineBetween(from,to).slice(1,-1);
   for(const h of between){
-    const terrain=terrainAt(h.q,h.r);
-    if(terrain==='mountain' || (terrain==='water'&&range<=1)) return false;
+    if(blocksAttack(h)) return false;
   }
   return true;
 }
 
+function tankEnemiesInRange(unit){
+  const range=Math.max(1,unit.range||0);
+  return hexesInRange(unit.hex,range)
+    .filter(h=>canAttackHex(unit.hex,h,range))
+    .map(h=>({hex:h,enemy:enemyAt(h)}))
+    .filter(hit=>hit.enemy);
+}
+
 function attackableHexesInRange(center,range){
-  return [...MAP.values()].filter(h=>h.terrain==='land'&&!(h.q===center.q&&h.r===center.r))
+  return [...MAP.values()].filter(h=>(h.terrain==='land'||isOccupied(h.q,h.r))&&!(h.q===center.q&&h.r===center.r))
     .filter(h=>hexDistance(center,h)<=range&&canAttackHex(center,h,range));
 }
 
@@ -393,7 +412,7 @@ function computeAbility(unit){
   }
   if(unit.type==='Tank'){
     const affected=new Set();
-    for(let d=0;d<6;d++){ const n=hexNeighbor(unit.hex,d); const e=enemyAt(n); if(e) affected.add(key(n)); }
+    for(const hit of tankEnemiesInRange(unit)) affected.add(key(hit.hex));
     const targets=new Set([key(unit.hex)]); // self-cast
     return {targets, affected, cast:()=>tankCast(unit)};
   }
@@ -405,7 +424,7 @@ function computeAbility(unit){
   }
   if(unit.type==='Magician'){
     const ally=otherPlayer(unit);
-    const targets=new Set(); if(ally) targets.add(key(ally.hex));
+    const targets=new Set(); if(ally&&!isWater(ally.hex.q,ally.hex.r)) targets.add(key(ally.hex));
     const affected=new Set(targets);
     return {targets, affected, cast:()=>mageCast(unit)};
   }

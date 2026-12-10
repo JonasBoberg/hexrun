@@ -25,7 +25,7 @@ const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function unitCardHTML(u){
   const cls = (u.dead?'dead ':'')+(u===selectedUnit?'active':'');
   const frac=Math.max(0,u.hp/u.maxHp);
-  const used=u.dead?[]:[...u.usedActions].map(cap1);
+  const used=u.dead?[]:[...u.usedActions].filter(type=>!canUseAction(u,type)).map(cap1);
   const usedTxt = used.length? 'used '+used.join('/') : 'ready';
   return '<div class="uCard '+cls+'">'
     +'<div class="ug" style="color:'+u.color+'"><img src="'+SPRITE_PATHS[u.type]+'" alt=""><span class="unitGlyph">'+u.glyph+'</span></div>'
@@ -85,10 +85,10 @@ function renderSelectedInfo(){
   const u=hoveredEnemy?null:(selectedUnit||hoveredUnit);
   if(u && u.owner==='player' && !u.dead){
     const avail=[];
-    if(!u.usedActions.has('walk')) avail.push('Walk');
-    if(!u.usedActions.has('ability')) avail.push('Ability');
-    if(!u.usedActions.has('wait')) avail.push('Wait');
-    if(!u.usedActions.has('retreat')) avail.push('Retreat');
+    if(canUseAction(u,'walk')) avail.push('Walk');
+    if(canUseAction(u,'ability')) avail.push('Ability');
+    if(canUseAction(u,'wait')) avail.push('Wait');
+    if(canUseAction(u,'retreat')) avail.push('Retreat');
     const left = 2-game.turnActionsUsed;
     si.innerHTML='<b>'+u.type+'</b><br>'+UNIT_DEFS[u.type].desc
       +'<br><span class="muted">Blue=walk · Red=ability · Orange=hit. '+left+' action'+(left===1?'':'s')+' left this turn. '
@@ -102,6 +102,6 @@ function renderSelectedInfo(){
   }
   else si.innerHTML='Click or hover one of your units. Hover an enemy to see its stats & threat range.';
   const canAct=!!u&&u.owner==='player'&&!u.dead&&game.turn==='player'&&!busy&&game.turnActionsUsed<2;
-  document.getElementById('waitBtn').disabled=!canAct||u.usedActions.has('wait');
-  document.getElementById('retreatBtn').disabled=!canAct||u.usedActions.has('retreat');
+  document.getElementById('waitBtn').disabled=!canAct||!canUseAction(u,'wait');
+  document.getElementById('retreatBtn').disabled=!canAct||!canUseAction(u,'retreat');
 }

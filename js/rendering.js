@@ -168,7 +168,7 @@ function render(){
   // highlights
   const showFor = selectedUnit || hoveredUnit;
   if(showFor && showFor.owner==='player' && !showFor.dead && game.turn==='player' && !busy && game.turnActionsUsed<2){
-    if(!showFor.usedActions.has('walk')){
+    if(canUseAction(showFor,'walk')){
       const w = computeWalkable(showFor);
       for(const k of w){
         const h=MAP.get(k); if(!h)continue; const {x,y}=hexCenter(h);
@@ -176,7 +176,7 @@ function render(){
         ctx.strokeStyle="rgba(90,160,255,.55)"; ctx.lineWidth=1.6; ctx.stroke();
       }
     }
-    if(!showFor.usedActions.has('ability')){
+    if(canUseAction(showFor,'ability')){
       const ab=computeAbility(showFor);
       for(const k of ab.affected){
         const h=MAP.get(k); if(!h)continue; const {x,y}=hexCenter(h);

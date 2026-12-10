@@ -20,8 +20,14 @@ function medicCast(unit){
   pushLog("p", "Medic heals +"+unit.heal+" to self"+(ally?" and "+ally.type:"")+".");
 }
 function tankCast(unit){
-  const hits=[];
-  for(let d=0;d<6;d++){ const n=hexNeighbor(unit.hex,d); const e=enemyAt(n); if(e) hits.push({e,dir:d}); }
+  const hits=tankEnemiesInRange(unit).map(({hex,enemy:e})=>{
+    let dir=0, closest=Infinity;
+    for(let d=0;d<6;d++){
+      const distance=hexDistance(hexNeighbor(unit.hex,d),hex);
+      if(distance<closest){ closest=distance; dir=d; }
+    }
+    return {e,dir};
+  });
   startPulseAnim(unit,0.32);
   addFlash(unit.hex.q,unit.hex.r,"#ffd166",0.4);
   pushLog("p", "Tank slams "+hits.length+" enemy unit(s).");
@@ -35,13 +41,18 @@ function runnerCast(unit){
   startPulseAnim(unit,0.3);
   const cells=hexesInRange(unit.hex,unit.aoeRange);
   const hits=[];
-  for(const h of cells){ addFlash(h.q,h.r,"#ff8b3a",0.4); const e=enemyAt(h); if(e) hits.push(e); }
+  for(const h of cells){
+    if(!canAttackHex(unit.hex,h,unit.aoeRange)) continue;
+    addFlash(h.q,h.r,"#ff8b3a",0.4);
+    const e=enemyAt(h); if(e) hits.push(e);
+  }
   pushLog("p", "Runner blasts "+hits.length+" enemy unit(s).");
   for(const e of hits) dealDamage(unit,e,unit.attack);
 }
 function mageCast(unit){
   const ally=otherPlayer(unit); if(!ally) return;
   const a={...unit.hex}, b={...ally.hex};
+  if(isWater(b.q,b.r)&&!canStandOnWater(unit)) return;
   slideUnitTo(unit, b, ANIM_MOVE);
   slideUnitTo(ally, a, ANIM_MOVE);
   if(unit.swapHeal){ healUnit(unit,1); healUnit(ally,1); }

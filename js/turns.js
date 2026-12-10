@@ -110,12 +110,10 @@ async function enemyAct(e){
   // move toward target, one animated step at a time
   const path=bfsPath(e.hex,target.hex,e);
   const movePath=path.slice(0,effectiveSpeed(e));
-  while(movePath.length&&isWater(movePath[movePath.length-1].q,movePath[movePath.length-1].r)) movePath.pop();
   for(const step of movePath){
-    if(isOccupied(step.q,step.r)) break;
+    if(isOccupied(step.q,step.r)||isObstacle(step.q,step.r)||isWater(step.q,step.r)) break;
     slideUnitTo(e, step, ANIM_ENEMY_STEP);
     await sleep(ANIM_ENEMY_STEP+10);
-    if(isWater(e.hex.q,e.hex.r)) continue;
     const nd=hexDistance(e.hex,target.hex);
     if(nd<=e.range&&canAttackHex(e.hex,target.hex,e.range)){
       startLungeAnim(e, target.hex, HEX_SIZE*0.5);
@@ -130,21 +128,23 @@ async function enemyAct(e){
 }
 
 function bfsPath(start, goal, unit){
-  const sk=key(start), gk=key(goal);
+  const sk=key(start);
   const prev=new Map(); const visited=new Set([sk]); const queue=[start];
-  while(queue.length){
-    const cur=queue.shift();
-    if(key(cur)===gk) break;
+  let bestHex=start, bestDistance=hexDistance(start,goal);
+  for(let i=0;i<queue.length;i++){
+    const cur=queue[i];
+    const distance=hexDistance(cur,goal);
+    if(distance<bestDistance){ bestHex=cur; bestDistance=distance; }
     for(let d=0;d<6;d++){
       const n=hexNeighbor(cur,d); const k=key(n);
       if(visited.has(k)||!inMap(n.q,n.r)||isObstacle(n.q,n.r)) continue;
-      if(isWater(n.q,n.r)&&!canCrossWater(unit)) continue;
-      if(isOccupied(n.q,n.r) && k!==gk) continue;
+      if(isWater(n.q,n.r)&&(unit.owner==='enemy'||!canCrossWater(unit))) continue;
+      if(isOccupied(n.q,n.r)) continue;
       visited.add(k); prev.set(k,cur); queue.push(n);
     }
   }
-  if(!prev.has(gk)) return [];
-  const path=[]; let cur=goal;
+  if(bestHex===start) return [];
+  const path=[]; let cur=bestHex;
   while(key(cur)!==sk){ path.unshift(cur); cur=prev.get(key(cur)); }
   return path;
 }
