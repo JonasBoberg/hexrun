@@ -148,7 +148,7 @@ const UNIT_DEFS = {
 const UNIT_LIST = ['Ranger','Medic','Tank','Runner','Magician','Water Guardian'];
 
 const ENEMY_DEFS = {
-  grunt:  { name:'Grunt',  hp:4, speed:2, attack:2, range:1, glyph:'g', color:'#ff8b6b' },
+  grunt:  { name:'Grunt',  hp:3, speed:3, attack:1, range:1, glyph:'g', color:'#ff8b6b' },
   brute:  { name:'Brute',  hp:9, speed:1, attack:3, range:1, glyph:'b', color:'#e14b4b' },
   archer: { name:'Archer', hp:3, speed:2, attack:2, range:3, glyph:'a', color:'#ff5e9c' },
 };
@@ -224,6 +224,7 @@ function enemyRoster(level){
   else if(level===3) r.push('grunt','brute');
   else if(level===4) r.push('grunt','grunt','brute');
   else if(level===5) r.push('grunt','brute','archer');
+  else if(level===5) r.push('grunt','grunt','grunt','grunt','grunt');
   else {
     const g=Math.min(2+Math.floor((level-6)/4),3);
     const bt=Math.min(1+Math.floor((level-6)/5),2);
