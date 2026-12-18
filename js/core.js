@@ -164,8 +164,8 @@ const UNIT_DEFS = {
     desc:'Moves to adjacent hexes or jumps two hexes in six directions. Can swap places with its teammate.' },
   Riftling: { hp:3, speed:2, phaseRange:2, glyph:'R', color:'#e4aaff',
     desc:'Phase Shifts up to 2 hexes to open land, passing through mountains and lava.' },
-  Assassin: { hp:4, speed:2, attack:4, range:2, glyph:'A', color:'#ff647c',
-    desc:'Dashes through a nearby enemy, striking it and landing on the open hex beyond.' },
+  Assassin: { hp:4, speed:2, attack:4, range:1, glyph:'A', color:'#ff647c',
+    desc:'Strikes an adjacent enemy, then vaults over enemies in a straight line to open ground beyond them.' },
   'Water Guardian': { hp:5, speed:2, attack:2, range:2, glyph:'W', color:'#63d9ef',
     desc:'Walks on water. Attacks one hex two spaces away in a Magician direction for 2 damage. On water, the attack splashes to adjacent hexes and heals 1 HP per enemy hit.' },
 };
@@ -194,7 +194,7 @@ function freshRun(chosen){
       Runner:{hpBonus:0,speedBonus:0,attack:0},
       Magician:{hpBonus:0,swapHeal:false},
       Riftling:{hpBonus:0,speedBonus:0,phaseRange:0},
-      Assassin:{hpBonus:0,speedBonus:0,attack:0,range:0},
+      Assassin:{hpBonus:0,speedBonus:0,attack:0},
       'Water Guardian':{hpBonus:0,speedBonus:0,attack:0,range:0},
     },
     upgradesTaken:[],
@@ -436,21 +436,15 @@ function attackableHexesInRange(center,range){
 function assassinStrikeOptions(unit){
   const options=new Map();
   for(let dir=0;dir<6;dir++){
-    let cur=unit.hex;
-    for(let step=1;step<=unit.range;step++){
-      cur=hexNeighbor(cur,dir);
-      if(!inMap(cur.q,cur.r)||isObstacle(cur.q,cur.r)||isWater(cur.q,cur.r)) break;
-      const enemy=enemyAt(cur);
-      if(enemy){
-        const landing=hexNeighbor(cur,dir);
-        if(inMap(landing.q,landing.r)&&!isObstacle(landing.q,landing.r)
-          &&!isWater(landing.q,landing.r)&&!isOccupied(landing.q,landing.r)){
-          options.set(key(cur),{enemy,landing});
-        }
-        break;
-      }
-      if(isOccupied(cur.q,cur.r)) break;
-    }
+    const target=hexNeighbor(unit.hex,dir);
+    if(!inMap(target.q,target.r)||isObstacle(target.q,target.r)||isWater(target.q,target.r)) continue;
+    const enemy=enemyAt(target);
+    if(!enemy) continue;
+    let landing=hexNeighbor(target,dir);
+    while(enemyAt(landing)) landing=hexNeighbor(landing,dir);
+    if(!inMap(landing.q,landing.r)||isObstacle(landing.q,landing.r)
+      ||isWater(landing.q,landing.r)||isOccupied(landing.q,landing.r)) continue;
+    options.set(key(target),{enemy,landing});
   }
   return options;
 }

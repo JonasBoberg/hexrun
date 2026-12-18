@@ -28,7 +28,7 @@ const UPGRADES = [
   { type:'Riftling', id:'rf_hp', icon:'💜', name:'Veilbound', desc:'Riftling +2 max HP.', apply:r=>{ r.buffs.Riftling.hpBonus+=2; } },
   { type:'Assassin', id:'as_dmg', icon:'🗡️', name:'Keen Edge', desc:'Assassin +1 strike damage.', apply:r=>{ r.buffs.Assassin.attack+=1; } },
   { type:'Assassin', id:'as_hp', icon:'❤️', name:'Smoke Veil', desc:'Assassin +2 max HP.', apply:r=>{ r.buffs.Assassin.hpBonus+=2; } },
-  { type:'Assassin', id:'as_range', tier:'silver', icon:'🎯', name:'Long Lunge', desc:'Assassin can strike from 1 hex farther away.', apply:r=>{ r.buffs.Assassin.range+=1; } },
+  { type:'Assassin', id:'as_speed', tier:'silver', icon:'🏃', name:'Fleet Step', desc:'Assassin +1 movement speed.', apply:r=>{ r.buffs.Assassin.speedBonus+=1; } },
   { type:'Water Guardian', id:'wg_dmg', icon:'🌊', name:'Tidal Force', desc:'Water Guardian +1 attack damage.', apply:r=>{ r.buffs['Water Guardian'].attack+=1; } },
   { type:'Water Guardian', id:'wg_hp', icon:'❤️', name:'Deep Reserves', desc:'Water Guardian +2 max HP.', apply:r=>{ r.buffs['Water Guardian'].hpBonus+=2; } },
   { type:'Water Guardian', id:'wg_speed', tier:'silver', icon:'🏃', name:'Swift Current', desc:'Water Guardian +1 movement speed.', apply:r=>{ r.buffs['Water Guardian'].speedBonus+=1; } },
