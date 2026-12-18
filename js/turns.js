@@ -151,8 +151,8 @@ function bfsPath(start, goal, unit){
 
 function checkLevelEnd(){
   if(game.over) return true;
-  // win: a player standing on any enemy spawn (green) hex
-  if(alivePlayers().some(u=>game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
+  // win: a non-Riftling player standing on any enemy spawn (green) hex
+  if(alivePlayers().some(u=>u.type!=='Riftling'&&game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
     winLevel(); return true;
   }
   // lose: no alive players

@@ -59,6 +59,17 @@ function mageCast(unit){
   pushLog("p", "Magician swaps with "+ally.type+".");
 }
 
+function assassinCast(unit, target){
+  const strike=assassinStrikeOptions(unit).get(key(target));
+  if(!strike) return;
+  const from={...unit.hex};
+  unit.hex={...strike.landing};
+  startMoveAnim(unit,from,unit.hex,ANIM_MOVE);
+  addFlash(strike.enemy.hex.q,strike.enemy.hex.r,unit.color,0.4);
+  pushLog("p","Assassin strikes through "+ENEMY_DEFS[strike.enemy.type].name+".");
+  dealDamage(unit,strike.enemy,unit.attack);
+}
+
 function riftlingCast(unit, target){
   if(!canRiftlingPhaseTo(unit,target)) return;
   const from={...unit.hex};
