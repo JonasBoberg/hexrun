@@ -90,13 +90,15 @@ function renderSelectedInfo(){
   if(u && u.owner==='player' && !u.dead){
     const avail=[];
     if(canUseAction(u,'walk')) avail.push('Walk');
-    if(canUseAction(u,'ability')) avail.push('Ability');
+    const riftlingAbilityLocked=u.type==='Riftling'&&!otherPlayer(u);
+    if(canUseAction(u,'ability')&&!riftlingAbilityLocked) avail.push('Ability');
     if(canUseAction(u,'wait')) avail.push('Wait');
     if(canUseAction(u,'retreat')) avail.push('Retreat');
     const left = 2-game.turnActionsUsed;
     si.innerHTML='<b>'+u.type+'</b><br>'+UNIT_DEFS[u.type].desc
       +'<br><span class="muted">Blue=walk · Red=ability · Orange=hit. '+left+' action'+(left===1?'':'s')+' left this turn. '
-      +(left<=0?'End turn to continue.':(avail.length?'Available: '+avail.join(', '):''))+'</span>';
+      +(left<=0?'End turn to continue.':(avail.length?'Available: '+avail.join(', '):''))+'</span>'
+      +(riftlingAbilityLocked?'<br><span class="muted">Void Line is unavailable while your teammate is down.</span>':'');
   }
   else if(hoveredEnemy && !hoveredEnemy.dead){
     const e=hoveredEnemy, d=ENEMY_DEFS[e.type];

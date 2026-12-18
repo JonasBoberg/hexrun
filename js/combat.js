@@ -71,13 +71,15 @@ function assassinCast(unit, target){
 }
 
 function riftlingCast(unit, target){
-  if(!canRiftlingPhaseTo(unit,target)) return;
-  const from={...unit.hex};
-  unit.hex={...target};
-  startPulseAnim(unit,0.3);
-  addFlash(from.q,from.r,"#e4aaff",0.35);
-  addFlash(target.q,target.r,"#e4aaff",0.4);
-  pushLog("p","Riftling phase-shifts.");
+  const ally=otherPlayer(unit);
+  if(!ally||key(ally.hex)!==key(target)) return;
+  const line=hexLineBetween(unit.hex,ally.hex);
+  const hits=line.map(h=>enemyAt(h)).filter(Boolean);
+  startPulseAnim(unit,0.35);
+  startPulseAnim(ally,0.35);
+  for(const h of line) addFlash(h.q,h.r,"#e4aaff",0.45);
+  pushLog("p","Riftling opens a void-line, striking "+hits.length+" enemy unit(s).");
+  for(const enemy of hits) dealDamage(unit,enemy,unit.attack);
 }
 
 function waterGuardianCast(unit, target){
