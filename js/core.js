@@ -88,7 +88,7 @@ function offsetToAxial(col,row){ // pointy-top, odd-r
 // ================= MAP =================
 const MAP_COLS=8, MAP_ROWS=10;
 const MAP = new Map();       // "q,r" -> {q,r,col,row,type,terrain}
-const MOUNTAIN_COUNT=6, WATER_COUNT=8;
+const MOUNTAIN_COUNT=3, WATER_COUNT=5;
 let lastTerrainLayout='';
 // The enemy's green goal spawns are at the top; the player starts at the bottom.
 const PLAYER_SPAWN_CR = [[3,9],[4,9]];
@@ -221,10 +221,9 @@ function enemyRoster(level){
   const r=[];
   if(level===1) r.push('grunt');
   else if(level===2) r.push('grunt','grunt');
-  else if(level===3) r.push('grunt','brute');
-  else if(level===4) r.push('grunt','grunt','brute');
-  else if(level===5) r.push('grunt','brute','archer');
-  else if(level===5) r.push('grunt','grunt','grunt','grunt','grunt');
+  else if(level===3) r.push('grunt','grunt','brute');
+  else if(level===4) r.push('grunt','archer','brute');
+  else if(level===5) r.push('grunt','grunt','grunt','grunt','grunt','grunt');
   else {
     const g=Math.min(2+Math.floor((level-6)/4),3);
     const bt=Math.min(1+Math.floor((level-6)/5),2);
