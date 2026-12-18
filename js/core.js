@@ -162,7 +162,7 @@ const UNIT_DEFS = {
     desc:'Moves up to its speed in a straight line along the 1, 3, 5, 7, 9, and 11 o’clock directions. Deals 2 damage to all enemies within 2 hexes.' },
   Magician: { hp:4, speed:2, glyph:'G', color:'#c084fc',
     desc:'Moves to adjacent hexes or jumps two hexes in six directions. Can swap places with its teammate.' },
-  Riftling: { hp:3, speed:2, phaseRange:2, glyph:'✧', color:'#e4aaff',
+  Riftling: { hp:3, speed:2, phaseRange:2, glyph:'R', color:'#e4aaff',
     desc:'Phase Shifts up to 2 hexes to open land, passing through mountains and lava.' },
   Assassin: { hp:4, speed:2, attack:4, range:2, glyph:'A', color:'#ff647c',
     desc:'Dashes through a nearby enemy, striking it and landing on the open hex beyond.' },
