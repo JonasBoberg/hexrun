@@ -11,6 +11,7 @@ function pushLog(who, msg){
 }
 function renderHud(){
   document.getElementById('lvl').textContent=game.level;
+  document.getElementById('worldName').textContent=game.world.name;
   document.getElementById('turnNumber').textContent=game.turnNumber;
   document.getElementById('depth').textContent=run.depth;
   document.getElementById('runTurns').textContent=run.turns;
@@ -24,12 +25,15 @@ function renderHud(){
 const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function unitCardHTML(u){
   const cls = (u.dead?'dead ':'')+(u===selectedUnit?'active':'');
+  const typeClass=u.type==='Riftling'?' riftling':'';
   const frac=Math.max(0,u.hp/u.maxHp);
   const used=u.dead?[]:[...u.usedActions].filter(type=>!canUseAction(u,type)).map(cap1);
   const usedTxt = used.length? 'used '+used.join('/') : 'ready';
-  return '<div class="uCard '+cls+'">'
-    +'<div class="ug" style="color:'+u.color+'"><img src="'+SPRITE_PATHS[u.type]+'" alt=""><span class="unitGlyph">'+u.glyph+'</span></div>'
-    +'<div class="ui"><div class="un">'+u.type+(u.dead?' (down)':'')+' <span class="muted" style="font-size:.68rem;font-weight:400">HP '+Math.max(0,u.hp)+'/'+u.maxHp+' · SPD '+effectiveSpeed(u)+' · '+(u.attack?('ATK '+u.attack):('HEAL '+u.heal))+(u.shield?' · 🛡':'')+' · '+usedTxt+'</span></div>'
+  const sprite=SPRITE_PATHS[u.type]?'<img src="'+SPRITE_PATHS[u.type]+'" alt="">':'';
+  const stat=u.attack?'ATK '+u.attack:u.heal?'HEAL '+u.heal:u.phaseRange?'PHASE '+u.phaseRange:'SPECIAL';
+  return '<div class="uCard '+cls+typeClass+'">'
+    +'<div class="ug" style="color:'+u.color+'">'+sprite+'<span class="unitGlyph">'+u.glyph+'</span></div>'
+    +'<div class="ui"><div class="un">'+u.type+(u.dead?' (down)':'')+' <span class="muted" style="font-size:.68rem;font-weight:400">HP '+Math.max(0,u.hp)+'/'+u.maxHp+' · SPD '+effectiveSpeed(u)+' · '+stat+(u.shield?' · 🛡':'')+' · '+usedTxt+'</span></div>'
     +'<div class="hpbar" style="margin-top:3px"><i style="width:'+(frac*100)+'%"></i></div></div></div>';
 }
 function enemyCardHTML(e){

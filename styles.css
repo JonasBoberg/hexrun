@@ -35,6 +35,8 @@
     backdrop-filter:blur(8px); transition:.15s; position:relative}
   .unitCard:hover{transform:translateY(-3px); border-color:var(--acc2)}
   .unitCard.sel{border-color:var(--acc); box-shadow:0 0 0 2px rgba(90,209,197,.45), 0 10px 26px rgba(0,0,0,.4)}
+  .unitCard.riftling .glyph{background:linear-gradient(135deg,rgba(228,170,255,.32),rgba(99,75,155,.36));border-color:rgba(228,170,255,.5)}
+  .unitCard.riftling .glyphMark{position:static;width:100%;height:100%;border:0;border-radius:0;background:transparent;color:#e4aaff;font-size:1.7rem}
   .unitCard .badge{position:absolute; top:10px; right:12px; font-weight:800; color:var(--acc)}
   .unitCard .name{font-weight:800; font-size:1.15rem; margin-bottom:4px}
   .unitCard .stats{font-size:.82rem; color:var(--muted); margin:6px 0}
@@ -273,6 +275,7 @@
     font-size:.6rem;
     pointer-events:none;
   }
+  .uCard.riftling .unitGlyph{position:static;width:100%;height:100%;border:0;border-radius:0;background:transparent;color:#e4aaff;font-size:1.25rem}
   .actionChoice{
     position:absolute;
     z-index:8;

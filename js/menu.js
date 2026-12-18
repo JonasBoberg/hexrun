@@ -3,15 +3,16 @@ function renderUnitPicker(){
   const grid=document.getElementById('unitGrid'); grid.innerHTML='';
   for(const t of UNIT_LIST){
     const d=UNIT_DEFS[t];
-    const el=document.createElement('div'); el.className='unitCard'+(chosen.includes(t)?' sel':'');
+    const sprite=SPRITE_PATHS[t]?'<img src="'+SPRITE_PATHS[t]+'" alt="">':'';
+    const el=document.createElement('div'); el.className='unitCard'+(t==='Riftling'?' riftling':'')+(chosen.includes(t)?' sel':'');
     el.tabIndex=0;
     el.setAttribute('role','button');
     el.setAttribute('aria-pressed',String(chosen.includes(t)));
     el.setAttribute('aria-label',t+'. '+d.desc);
     el.innerHTML='<div class="badge">'+(chosen.includes(t)?'#'+(chosen.indexOf(t)+1):'')+'</div>'
-      +'<div class="glyph" style="color:'+d.color+'"><img src="'+SPRITE_PATHS[t]+'" alt=""><span class="glyphMark">'+d.glyph+'</span></div>'
+      +'<div class="glyph" style="color:'+d.color+'">'+sprite+'<span class="glyphMark">'+d.glyph+'</span></div>'
       +'<div class="name">'+t+'</div>'
-      +'<div class="stats"><b>HP</b> '+d.hp+' · <b>SPD</b> '+d.speed+(d.attack?' · <b>ATK</b> '+d.attack:'')+(d.heal?' · <b>HEAL</b> '+d.heal:'')+'</div>'
+      +'<div class="stats"><b>HP</b> '+d.hp+' · <b>SPD</b> '+d.speed+(d.attack?' · <b>ATK</b> '+d.attack:'')+(d.heal?' · <b>HEAL</b> '+d.heal:'')+(d.phaseRange?' · <b>PHASE</b> '+d.phaseRange:'')+'</div>'
       +'<div class="desc">'+d.desc+'</div>';
     el.onclick=()=>toggleChoose(t);
     el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleChoose(t); } };

@@ -13,6 +13,7 @@ const SPRITE_PATHS = {
   Tank:'champion_sprites/Elephant_ingame.png',
   Runner:'champion_sprites/Hamstronaut_ingame.png',
   Magician:'champion_sprites/Magician_ingame.png',
+  Riftling:'champion_sprites/Riftling.svg',
   'Water Guardian':'champion_sprites/Water_Guardian_ingame.png',
   grunt:'enemy_sprites/Spider_ingame.png',
   brute:'enemy_sprites/Brute_ingame.png',
@@ -73,7 +74,7 @@ function lineFrom(start, dir, range){
   for(let i=0;i<range;i++){ cur=hexNeighbor(cur,dir); const k=key(cur);
     if(!MAP.has(k)) break;
     const terrain=MAP.get(k).terrain;
-    if(terrain==='mountain'||terrain==='water') break;
+    if(terrain==='mountain'||terrain==='water'||terrain==='lava') break;
     out.push({...cur}); }
   return out;
 }
@@ -86,22 +87,33 @@ function offsetToAxial(col,row){ // pointy-top, odd-r
 }
 
 // ================= MAP =================
-const MAP_COLS=8, MAP_ROWS=10;
 const MAP = new Map();       // "q,r" -> {q,r,col,row,type,terrain}
-const MOUNTAIN_COUNT=3, WATER_COUNT=5;
+const WORLD_DEFS = {
+  verdant:{
+    id:'verdant', name:'Verdant Wilds', cols:8, rows:10, mountains:3, water:5, lava:0,
+    playerSpawns:[[3,9],[4,9]],
+    enemySpawns:[[3,0],[4,0]],
+    enemyExtra:[[2,0],[5,0],[3,1],[4,1],[2,1],[5,1],[3,2],[4,2]],
+  },
+  cinder:{
+    id:'cinder', name:'Cinderwild', cols:10, rows:8, mountains:5, water:0, lava:8,
+    playerSpawns:[[4,7],[5,7]],
+    enemySpawns:[[4,0],[5,0]],
+    enemyExtra:[[3,0],[6,0],[4,1],[5,1],[3,1],[6,1],[4,2],[5,2]],
+    terrainColors:{land:'#4a3b37',mountain:'#78605a',lava:'#db542f'},
+  },
+};
+let currentWorld=WORLD_DEFS.verdant;
 let lastTerrainLayout='';
-// The enemy's green goal spawns are at the top; the player starts at the bottom.
-const PLAYER_SPAWN_CR = [[3,9],[4,9]];
-const ENEMY_SPAWN_GREEN = [[3,0],[4,0]];
-const ENEMY_SPAWN_EXTRA = [[2,0],[5,0],[3,1],[4,1],[2,1],[5,1],[3,2],[4,2]];
 let PLAYER_SPAWNS=[], ENEMY_SPAWNS=[]; // axial hexes, filled by buildMap
 
-function buildMap(){
+function buildMap(level=1){
+  currentWorld=level>=10?WORLD_DEFS.cinder:WORLD_DEFS.verdant;
   MAP.clear();
   const candidates=[];
-  const reserved=new Set([...PLAYER_SPAWN_CR,...ENEMY_SPAWN_GREEN,...ENEMY_SPAWN_EXTRA].map(([col,row])=>col+','+row));
-  for(let row=0;row<MAP_ROWS;row++){
-    for(let col=0;col<MAP_COLS;col++){
+  const reserved=new Set([...currentWorld.playerSpawns,...currentWorld.enemySpawns,...currentWorld.enemyExtra].map(([col,row])=>col+','+row));
+  for(let row=0;row<currentWorld.rows;row++){
+    for(let col=0;col<currentWorld.cols;col++){
       const {q,r}=offsetToAxial(col,row);
       MAP.set(key({q,r}), {q,r,col,row,type:'land',terrain:'land'});
       if(!reserved.has(col+','+row)) candidates.push({q,r,col,row});
@@ -111,22 +123,28 @@ function buildMap(){
     const j=Math.floor(Math.random()*(i+1));
     [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
   }
-  const mountains=candidates.slice(0,MOUNTAIN_COUNT);
-  const waters=candidates.slice(MOUNTAIN_COUNT,MOUNTAIN_COUNT+WATER_COUNT);
-  const layout=mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';');
-  if(layout===lastTerrainLayout && candidates.length>MOUNTAIN_COUNT+WATER_COUNT){
-    mountains[0]=candidates[MOUNTAIN_COUNT+WATER_COUNT];
+  const mountains=candidates.slice(0,currentWorld.mountains);
+  const waters=candidates.slice(currentWorld.mountains,currentWorld.mountains+currentWorld.water);
+  const lava=candidates.slice(currentWorld.mountains+currentWorld.water,currentWorld.mountains+currentWorld.water+currentWorld.lava);
+  const terrainCount=currentWorld.mountains+currentWorld.water+currentWorld.lava;
+  const layout=currentWorld.id+'|'+mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';')+'|'+lava.map(h=>h.col+','+h.row).sort().join(';');
+  if(layout===lastTerrainLayout && candidates.length>terrainCount){
+    mountains[0]=candidates[terrainCount];
   }
-  lastTerrainLayout=mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';');
+  lastTerrainLayout=currentWorld.id+'|'+mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';')+'|'+lava.map(h=>h.col+','+h.row).sort().join(';');
   for(const h of mountains) MAP.get(key(h)).terrain='mountain';
   for(const h of waters) MAP.get(key(h)).terrain='water';
-  PLAYER_SPAWNS=PLAYER_SPAWN_CR.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
-  ENEMY_SPAWNS =ENEMY_SPAWN_GREEN.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
+  for(const h of lava) MAP.get(key(h)).terrain='lava';
+  PLAYER_SPAWNS=currentWorld.playerSpawns.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
+  ENEMY_SPAWNS=currentWorld.enemySpawns.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
   for(const s of PLAYER_SPAWNS){ const h=MAP.get(key(s)); if(h) h.type='pspawn'; }
   for(const s of ENEMY_SPAWNS){  const h=MAP.get(key(s)); if(h) h.type='espawn'; }
 }
 function terrainAt(q,r){ const h=MAP.get(key({q,r})); return h?h.terrain:null; }
-function isObstacle(q,r){ return terrainAt(q,r)==='mountain' || !inMap(q,r); }
+function isObstacle(q,r){
+  const terrain=terrainAt(q,r);
+  return terrain==='mountain'||terrain==='lava'||terrain===null;
+}
 function isWater(q,r){ return terrainAt(q,r)==='water'; }
 function inMap(q,r){ return MAP.has(key({q,r})); }
 
@@ -141,11 +159,13 @@ const UNIT_DEFS = {
   Runner:   { hp:1, speed:3, attack:2, aoeRange:2, glyph:'N', color:'#7ee787',
     desc:'Moves up to its speed in a straight line along the 1, 3, 5, 7, 9, and 11 o’clock directions. Deals 2 damage to all enemies within 2 hexes.' },
   Magician: { hp:4, speed:2, glyph:'G', color:'#c084fc',
-    desc:'Jumps exactly two hexes in a 12, 2, 4, 6, 8, or 10 o’clock direction, never to an adjacent hex. Can swap places with its teammate.' },
+    desc:'Moves to adjacent hexes or jumps two hexes in six directions. Can swap places with its teammate.' },
+  Riftling: { hp:3, speed:2, phaseRange:3, glyph:'✧', color:'#e4aaff',
+    desc:'Phase Shifts up to 3 hexes to open land, passing through mountains and lava.' },
   'Water Guardian': { hp:5, speed:2, attack:2, range:2, glyph:'W', color:'#63d9ef',
     desc:'Walks on water. Attacks one hex two spaces away in a Magician direction for 2 damage. On water, the attack splashes to adjacent hexes and heals 1 HP per enemy hit.' },
 };
-const UNIT_LIST = ['Ranger','Medic','Tank','Runner','Magician','Water Guardian'];
+const UNIT_LIST = ['Ranger','Medic','Tank','Runner','Magician','Riftling','Water Guardian'];
 
 const ENEMY_DEFS = {
   grunt:  { name:'Grunt',  hp:3, speed:3, attack:1, range:1, glyph:'g', color:'#ff8b6b' },
@@ -168,6 +188,7 @@ function freshRun(chosen){
       Tank:{hpBonus:0,speedBonus:0,attack:0,range:0,knockback:0,firstMoveBonus:false},
       Runner:{hpBonus:0,speedBonus:0,attack:0},
       Magician:{hpBonus:0,swapHeal:false},
+      Riftling:{hpBonus:0,speedBonus:0,phaseRange:0},
       'Water Guardian':{hpBonus:0,speedBonus:0,attack:0,range:0},
     },
     upgradesTaken:[],
@@ -208,6 +229,7 @@ function makeUnit(type, owner, spawnHex, playerIndex){
     heal:(d.heal||0) + (isPlayer ? (b.healBonus||0) : 0),
     knockback:(d.knockback||0) + (isPlayer ? (b.knockback||0) : 0),
     aoeRange: d.aoeRange||0,
+    phaseRange:(d.phaseRange||0)+(isPlayer?(b.phaseRange||0):0),
     firstMoveBonus: isPlayer && !!b.firstMoveBonus, firstMoveUsed:false,
     shield: isPlayer && run.global.shieldStart ? 1 : 0,
     swapHeal: isPlayer && type==='Magician' ? !!b.swapHeal : false,
@@ -236,16 +258,16 @@ function enemyRoster(level){
 }
 
 function startLevel(level){
-  buildMap();
+  buildMap(level);
   const units=[];
   run.chosen.forEach((t,i)=>{
-    const sp=offsetToAxial(PLAYER_SPAWN_CR[i][0],PLAYER_SPAWN_CR[i][1]);
+    const sp=PLAYER_SPAWNS[i];
     units.push(makeUnit(t,'player',sp,i));
   });
   const roster=enemyRoster(level);
   const enemies=[];
   const scale = (def)=>({hp:def.hp+level+1, attack:def.attack+Math.floor(level/3)});
-  const enemySlots=[...ENEMY_SPAWN_GREEN, ...ENEMY_SPAWN_EXTRA];
+  const enemySlots=[...currentWorld.enemySpawns, ...currentWorld.enemyExtra];
   roster.forEach((t,i)=>{
     const def=ENEMY_DEFS[t]; const sc=scale(def);
     const cr=enemySlots[i%enemySlots.length];
@@ -256,7 +278,7 @@ function startLevel(level){
     enemies.push(e);
   });
   game={
-    level, units, enemies,
+    level, world:currentWorld, units, enemies,
     playerSpawns:PLAYER_SPAWNS.map(s=>({...s})),
     enemySpawns:ENEMY_SPAWNS.map(s=>({...s})),   // green hexes = win targets
     turnActionsUsed:0, turnNumber:1,
@@ -266,7 +288,7 @@ function startLevel(level){
   selectedUnit=null; hoveredUnit=null; clearPreview();
   // start-of-turn regen for player handled in beginPlayerTurn
   beginPlayerTurn(true);
-  pushLog("p", "Level "+level+" begins — "+enemies.length+" enemy unit(s).");
+  pushLog("p", "Level "+level+" begins in "+currentWorld.name+" — "+enemies.length+" enemy unit(s).");
   renderHud(); renderUnitCards(); fitCanvas();
 }
 
@@ -321,6 +343,13 @@ function computeWalkable(unit){
   return reach;
 }
 
+function canRiftlingPhaseTo(unit,target){
+  return hexDistance(unit.hex,target)<=unit.phaseRange
+    &&inMap(target.q,target.r)
+    &&terrainAt(target.q,target.r)==='land'
+    &&!isOccupied(target.q,target.r);
+}
+
 function canCrossWater(unit){
   return canStandOnWater(unit);
 }
@@ -331,8 +360,11 @@ function canStandOnWater(unit){
 
 function computeMagicianWalkable(unit){
   const reach=new Set();
-  for(const [dq,dr] of MAGICIAN_MOVE_DIRS){
-    const next={q:unit.hex.q+dq,r:unit.hex.r+dr};
+  const destinations=[
+    ...HEX_DIRS.map((_,dir)=>hexNeighbor(unit.hex,dir)),
+    ...MAGICIAN_MOVE_DIRS.map(([dq,dr])=>({q:unit.hex.q+dq,r:unit.hex.r+dr})),
+  ];
+  for(const next of destinations){
     if(!inMap(next.q,next.r)||isObstacle(next.q,next.r)||isWater(next.q,next.r)||isOccupied(next.q,next.r)) continue;
     const between=hexLineBetween(unit.hex,next).slice(1,-1);
     if(between.some(h=>isObstacle(h.q,h.r)||isWater(h.q,h.r))) continue;
@@ -366,7 +398,7 @@ function canAttackHex(from,to,range){
   if(distance>range) return false;
   const blocksAttack=(h)=>{
     const terrain=terrainAt(h.q,h.r);
-    return terrain==='mountain'||terrain==='water';
+    return terrain==='mountain'||terrain==='water'||terrain==='lava';
   };
   if(distance===2){
     // A two-hex ray can pass through either of its two intermediate cells.
@@ -428,12 +460,18 @@ function computeAbility(unit){
     const affected=new Set(targets);
     return {targets, affected, cast:()=>mageCast(unit)};
   }
+  if(unit.type==='Riftling'){
+    const targets=new Set(hexesInRange(unit.hex,unit.phaseRange)
+      .filter(h=>canRiftlingPhaseTo(unit,h))
+      .map(key));
+    return {targets, affected:new Set(), cast:th=>riftlingCast(unit,th)};
+  }
   if(unit.type==='Water Guardian'){
     const targets=new Set(), affected=new Set();
     const standingOnWater=isWater(unit.hex.q,unit.hex.r);
     for(const [dq,dr] of MAGICIAN_MOVE_DIRS){
       const target={q:unit.hex.q+dq,r:unit.hex.r+dr};
-      if(!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||!canAttackHex(unit.hex,target,unit.range)) continue;
+      if(!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||terrainAt(target.q,target.r)==='lava'||!canAttackHex(unit.hex,target,unit.range)) continue;
       targets.add(key(target));
       const impact=standingOnWater?[target,...HEX_DIRS.map((_,d)=>hexNeighbor(target,d))]:[target];
       for(const h of impact){

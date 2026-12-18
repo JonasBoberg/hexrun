@@ -25,6 +25,8 @@ const UPGRADES = [
   { type:'Runner', id:'rn_spd', icon:'🏃', name:'Sprinter', desc:'Runner +1 speed.', apply:r=>{ r.buffs.Runner.speedBonus+=1; } },
   { type:'Magician', id:'mg_swap', icon:'💞', name:'Soul Link', desc:'After Magician swaps, both units heal 1 HP.', once:true, apply:r=>{ r.buffs.Magician.swapHeal=true; } },
   { type:'Magician', id:'mg_hp', icon:'❤️', name:'Warded', desc:'Magician +2 max HP.', apply:r=>{ r.buffs.Magician.hpBonus+=2; } },
+  { type:'Riftling', id:'rf_hp', icon:'💜', name:'Veilbound', desc:'Riftling +2 max HP.', apply:r=>{ r.buffs.Riftling.hpBonus+=2; } },
+  { type:'Riftling', id:'rf_phase', icon:'🌀', name:'Long Step', desc:'Riftling phase range +1 hex.', apply:r=>{ r.buffs.Riftling.phaseRange+=1; } },
   { type:'Water Guardian', id:'wg_dmg', icon:'🌊', name:'Tidal Force', desc:'Water Guardian +1 attack damage.', apply:r=>{ r.buffs['Water Guardian'].attack+=1; } },
   { type:'Water Guardian', id:'wg_hp', icon:'❤️', name:'Deep Reserves', desc:'Water Guardian +2 max HP.', apply:r=>{ r.buffs['Water Guardian'].hpBonus+=2; } },
   { type:'Water Guardian', id:'wg_speed', tier:'silver', icon:'🏃', name:'Swift Current', desc:'Water Guardian +1 movement speed.', apply:r=>{ r.buffs['Water Guardian'].speedBonus+=1; } },
