@@ -63,6 +63,7 @@ function hexAlpha(hex, a){
 function addFlash(q,r,color,dur=0.45){ if(game) game.flashes.push({q,r,t:0,dur,color}); }
 function addFloater(q,r,text,color){ if(!game) return; const p=hexCenter({q,r}); game.floaters.push({x:p.x,y:p.y-HEX_SIZE*0.4,text,color,t:0,dur:0.95}); }
 function startMoveAnim(unit, fromHex, toHex, durMs=ANIM_MOVE){ unit.anim={kind:'move', from:{...fromHex}, to:{...toHex}, t:0, dur:durMs/1000}; }
+function startTeleportAnim(unit, fromHex, toHex, durMs=ANIM_MOVE){ unit.anim={kind:'teleport', from:{...fromHex}, to:{...toHex}, t:0, dur:durMs/1000}; }
 function slideUnitTo(unit, toHex, durMs=ANIM_MOVE){ const from={...unit.hex}; unit.hex={...toHex}; unit.anim={kind:'move', from, to:{...toHex}, t:0, dur:durMs/1000}; }
 function startLungeAnim(unit, towardHex, dist){
   const p0=hexCenter(unit.hex), p1=hexCenter(towardHex);
@@ -74,11 +75,24 @@ function unitPixel(u){
   if(u.anim){
     const a=u.anim, k=Math.min(1,a.t/a.dur);
     if(a.kind==='move'){ const e=easeInOut(k); const p0=hexCenter(a.from), p1=hexCenter(a.to); return {x:p0.x+(p1.x-p0.x)*e, y:p0.y+(p1.y-p0.y)*e}; }
+    if(a.kind==='teleport') return hexCenter(k<0.5?a.from:a.to);
     if(a.kind==='lunge'){ const e=Math.sin(k*Math.PI); const b=hexCenter(u.hex); return {x:b.x+a.dx*e, y:b.y+a.dy*e}; }
   }
   return hexCenter(u.hex);
 }
-function unitScale(u){ if(u.anim && u.anim.kind==='pulse'){ const k=Math.min(1,u.anim.t/u.anim.dur); return 1+Math.sin(k*Math.PI)*0.16; } return 1; }
+function unitScale(u){
+  if(u.anim && u.anim.kind==='pulse'){ const k=Math.min(1,u.anim.t/u.anim.dur); return 1+Math.sin(k*Math.PI)*0.16; }
+  if(u.anim && u.anim.kind==='teleport'){
+    const k=Math.min(1,u.anim.t/u.anim.dur);
+    return 0.2+0.8*(k<0.5?1-k*2:(k-0.5)*2);
+  }
+  return 1;
+}
+function unitOpacity(u){
+  if(!u.anim||u.anim.kind!=='teleport') return 1;
+  const k=Math.min(1,u.anim.t/u.anim.dur);
+  return k<0.5?1-k*2:(k-0.5)*2;
+}
 function updateAnims(dt){
   if(!game) return;
   for(const u of allUnits()){ if(u.anim){ u.anim.t+=dt; if(u.anim.t>=u.anim.dur) u.anim=null; } }
@@ -200,9 +214,19 @@ function render(){
       }
       for(const k of ab.targets){
         const h=MAP.get(k); if(!h)continue; const {x,y}=hexCenter(h);
-        hexPath(x,y,HEX_SIZE*0.95); ctx.fillStyle="rgba(255,80,80,.22)"; ctx.fill();
+        hexPath(x,y,HEX_SIZE*0.95);
         ctx.strokeStyle="rgba(255,80,80,.7)"; ctx.lineWidth=2; ctx.stroke();
       }
+    }
+  }
+
+  // Preview the Riftling's Void Line when its teammate is hovered.
+  const hoveredRiftling=hoveredUnit&&game.units.find(u=>u.type==='Riftling'&&u!==hoveredUnit&&!u.dead);
+  if(hoveredRiftling&&!busy&&game.turn==='player'&&game.turnActionsUsed<2&&canUseAction(hoveredRiftling,'ability')){
+    for(const k of computeAbility(hoveredRiftling).affected){
+      const h=MAP.get(k); if(!h)continue; const {x,y}=hexCenter(h);
+      hexPath(x,y,HEX_SIZE*0.95);
+      ctx.strokeStyle="rgba(255,80,80,.9)"; ctx.lineWidth=2.5; ctx.stroke();
     }
   }
 
@@ -210,7 +234,7 @@ function render(){
   if(hoveredEnemy && !hoveredEnemy.dead && !busy && game.turn==='player'){
     for(const h of attackableHexesInRange(hoveredEnemy.hex, hoveredEnemy.range)){
       const {x,y}=hexCenter(h);
-      hexPath(x,y,HEX_SIZE*0.93); ctx.fillStyle="rgba(255,70,70,.24)"; ctx.fill();
+      hexPath(x,y,HEX_SIZE*0.93);
       ctx.strokeStyle="rgba(255,70,70,.6)"; ctx.lineWidth=1.4; ctx.stroke();
     }
   }
@@ -219,6 +243,7 @@ function render(){
   const ordered=allUnits().filter(u=>!u.dead).sort((a,b)=>a.hex.r-b.hex.r);
   for(const u of ordered){
     const {x,y}=unitPixel(u);
+    ctx.save(); ctx.globalAlpha=unitOpacity(u);
     drawSprite(u,x,y,unitScale(u));
     if(u===selectedUnit){
       const pr=HEX_SIZE*0.7+Math.sin(pulseT*4)*1.6;
@@ -231,6 +256,7 @@ function render(){
       ctx.beginPath(); ctx.arc(x,y,HEX_SIZE*0.72,0,Math.PI*2); ctx.strokeStyle="rgba(122,234,135,.9)"; ctx.lineWidth=2; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
     }
     drawHealthBar(x, y-HEX_SIZE*0.78, u);
+    ctx.restore();
   }
 
   // hit / heal / ability flashes (on top of units)

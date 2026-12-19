@@ -31,7 +31,8 @@ async function performMove(unit, hex){
   unit.hex={...hex};
   if(unit.firstMoveBonus && !unit.firstMoveUsed) unit.firstMoveUsed=true;
   consumeAction(unit,'walk');
-  startMoveAnim(unit, from, hex);
+  if(unit.type==='Riftling') startTeleportAnim(unit,from,hex);
+  else startMoveAnim(unit, from, hex);
   pushLog("p", unit.type+" moves.");
   renderHud(); renderUnitCards();
   await sleep(ANIM_MOVE+10);
@@ -151,8 +152,8 @@ function bfsPath(start, goal, unit){
 
 function checkLevelEnd(){
   if(game.over) return true;
-  // win: a non-Riftling player standing on any enemy spawn (green) hex
-  if(alivePlayers().some(u=>u.type!=='Riftling'&&game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
+  // win: any player standing on an enemy spawn (green) hex
+  if(alivePlayers().some(u=>game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
     winLevel(); return true;
   }
   // lose: no alive players
