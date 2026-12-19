@@ -156,15 +156,18 @@ function checkLevelEnd(){
   if(alivePlayers().some(u=>game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
     winLevel(); return true;
   }
+  if(aliveEnemies().length===0){
+    winLevel("All enemies defeated — level cleared!"); return true;
+  }
   // lose: no alive players
   if(alivePlayers().length===0){ loseRun(); return true; }
   return false;
 }
 
-function winLevel(){
+function winLevel(message="You reached the enemy spawn — level cleared!"){
   game.over=true; busy=true;
   run.depth=Math.max(run.depth,game.level);
-  pushLog("p","You reached the enemy spawn — level cleared!");
+  pushLog("p",message);
   setTimeout(()=>showUpgrades(), 500);
 }
 function loseRun(){

@@ -30,7 +30,7 @@ function unitCardHTML(u){
   const used=u.dead?[]:[...u.usedActions].filter(type=>!canUseAction(u,type)).map(cap1);
   const usedTxt = used.length? 'used '+used.join('/') : 'ready';
   const sprite=SPRITE_PATHS[u.type]?'<img src="'+SPRITE_PATHS[u.type]+'" alt="">':'';
-  const stat=u.attack?'ATK '+u.attack:u.heal?'HEAL '+u.heal:u.phaseRange?'PHASE '+u.phaseRange:'SPECIAL';
+  const stat=u.attack?'ATK '+u.attack:u.heal?'HEAL '+u.heal:'SPECIAL';
   return '<div class="uCard '+cls+typeClass+'">'
     +'<div class="ug" style="color:'+u.color+'">'+sprite+'<span class="unitGlyph">'+u.glyph+'</span></div>'
     +'<div class="ui"><div class="un">'+u.type+(u.dead?' (down)':'')+' <span class="muted" style="font-size:.68rem;font-weight:400">HP '+Math.max(0,u.hp)+'/'+u.maxHp+' · SPD '+effectiveSpeed(u)+' · '+stat+(u.shield?' · 🛡':'')+' · '+usedTxt+'</span></div>'

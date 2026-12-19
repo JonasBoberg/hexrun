@@ -162,8 +162,8 @@ const UNIT_DEFS = {
     desc:'Moves up to its speed in a straight line along the 1, 3, 5, 7, 9, and 11 o’clock directions. Deals 2 damage to all enemies within 2 hexes.' },
   Magician: { hp:4, speed:2, glyph:'G', color:'#c084fc',
     desc:'Moves to adjacent hexes or jumps two hexes in six directions. Can swap places with its teammate.' },
-  Riftling: { hp:3, speed:2, attack:2, phaseRange:2, glyph:'R', color:'#e4aaff',
-    desc:'Rift-jumps up to 2 hexes to open land, passing through mountains and lava. Void Line damages enemies between it and its living teammate.' },
+  Riftling: { hp:3, speed:2, attack:2, glyph:'R', color:'#e4aaff',
+    desc:'Teleports up to its speed to open land, passing over units, enemies, and terrain. Void Line damages enemies between it and its living teammate.' },
   Assassin: { hp:4, speed:2, attack:4, range:1, glyph:'A', color:'#ff647c',
     desc:'Strikes an adjacent enemy, then vaults over enemies in a straight line to open ground beyond them.' },
   'Water Guardian': { hp:5, speed:2, attack:2, range:2, glyph:'W', color:'#63d9ef',
@@ -193,7 +193,7 @@ function freshRun(chosen){
       Tank:{hpBonus:0,speedBonus:0,attack:0,range:0,knockback:0,firstMoveBonus:false},
       Runner:{hpBonus:0,speedBonus:0,attack:0},
       Magician:{hpBonus:0,swapHeal:false},
-      Riftling:{hpBonus:0,speedBonus:0,phaseRange:0},
+      Riftling:{hpBonus:0,speedBonus:0},
       Assassin:{hpBonus:0,speedBonus:0,attack:0},
       'Water Guardian':{hpBonus:0,speedBonus:0,attack:0,range:0},
     },
@@ -235,7 +235,6 @@ function makeUnit(type, owner, spawnHex, playerIndex){
     heal:(d.heal||0) + (isPlayer ? (b.healBonus||0) : 0),
     knockback:(d.knockback||0) + (isPlayer ? (b.knockback||0) : 0),
     aoeRange: d.aoeRange||0,
-    phaseRange:(d.phaseRange||0)+(isPlayer?(b.phaseRange||0):0),
     firstMoveBonus: isPlayer && !!b.firstMoveBonus, firstMoveUsed:false,
     shield: isPlayer && run.global.shieldStart ? 1 : 0,
     swapHeal: isPlayer && type==='Magician' ? !!b.swapHeal : false,
@@ -332,8 +331,8 @@ function computeWalkable(unit){
   if(unit.type==='Magician') return computeMagicianWalkable(unit);
   if(unit.type==='Runner') return computeDirectionalWalkable(unit,HEX_DIRS,effectiveSpeed(unit));
   if(unit.type==='Riftling'){
-    return new Set(hexesInRange(unit.hex,unit.phaseRange)
-      .filter(h=>canRiftlingPhaseTo(unit,h))
+    return new Set(hexesInRange(unit.hex,effectiveSpeed(unit))
+      .filter(h=>canRiftlingTeleportTo(unit,h))
       .map(key));
   }
 
@@ -355,8 +354,8 @@ function computeWalkable(unit){
   return reach;
 }
 
-function canRiftlingPhaseTo(unit,target){
-  return hexDistance(unit.hex,target)<=unit.phaseRange
+function canRiftlingTeleportTo(unit,target){
+  return hexDistance(unit.hex,target)<=effectiveSpeed(unit)
     &&inMap(target.q,target.r)
     &&terrainAt(target.q,target.r)==='land'
     &&!isOccupied(target.q,target.r);

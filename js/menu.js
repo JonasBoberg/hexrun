@@ -13,7 +13,7 @@ function renderUnitPicker(){
     el.innerHTML=sprite
       +'<div class="badge">'+(chosen.includes(t)?'#'+(chosen.indexOf(t)+1):'')+'</div>'
       +'<div class="unitCardContent"><div class="name">'+t+'</div>'
-      +'<div class="stats"><b>HP</b> '+d.hp+' · <b>SPD</b> '+d.speed+(d.attack?' · <b>ATK</b> '+d.attack:'')+(d.heal?' · <b>HEAL</b> '+d.heal:'')+(d.phaseRange?' · <b>PHASE</b> '+d.phaseRange:'')+'</div>'
+      +'<div class="stats"><b>HP</b> '+d.hp+' · <b>SPD</b> '+d.speed+(d.attack?' · <b>ATK</b> '+d.attack:'')+(d.heal?' · <b>HEAL</b> '+d.heal:'')+'</div>'
       +'<div class="desc">'+d.desc+'</div></div>';
     el.onclick=()=>toggleChoose(t);
     el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleChoose(t); } };

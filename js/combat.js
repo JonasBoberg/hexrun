@@ -123,12 +123,14 @@ function healUnit(u, amt){
 }
 function dealDamage(attacker, target, amt){
   if(target.shield>0){ target.shield--; addFloater(target.hex.q,target.hex.r,"blocked","#9aa3ff"); addFlash(target.hex.q,target.hex.r,"#9aa3ff",0.4); pushLog(target.owner==='player'?'p':'e', target.type+" shield absorbs a hit."); return; }
+  let defeated=false;
   target.hp-=amt;
   addFloater(target.hex.q,target.hex.r,"-"+amt,"#ff6b6b");
   addFlash(target.hex.q,target.hex.r,"#ff5050",0.45);
   pushLog(attacker.owner==='player'?'p':'e', attacker.type+" → "+target.type+" for "+amt+" dmg.");
   if(target.hp<=0){
     target.hp=0; target.dead=true;
+    defeated=true;
     if(target.owner==='enemy' && attacker.owner==='player') run.kills++;
     addFloater(target.hex.q,target.hex.r,"DOWN","#ff6b6b");
     pushLog("e", target.type+" is down.");
@@ -138,4 +140,5 @@ function dealDamage(attacker, target, amt){
     if(run.global.lifesteal) healUnit(attacker,1);
     if(attacker.type==='Water Guardian'&&isWater(attacker.hex.q,attacker.hex.r)) healUnit(attacker,1);
   }
+  if(defeated&&attacker.owner==='player'&&target.owner==='enemy'&&aliveEnemies().length===0) checkLevelEnd();
 }
