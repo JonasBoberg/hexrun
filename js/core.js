@@ -508,7 +508,7 @@ function computeAbility(unit){
       targets.add(key(target));
       const impact=standingOnWater?[target,...HEX_DIRS.map((_,d)=>hexNeighbor(target,d))]:[target];
       for(const h of impact){
-        if(!inMap(h.q,h.r)||!canAttackHex(unit.hex,h,Math.max(unit.range,hexDistance(unit.hex,h)))) continue;
+        if(!inMap(h.q,h.r)) continue;
         if(enemyAt(h)) affected.add(key(h));
       }
     }

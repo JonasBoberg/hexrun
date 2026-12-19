@@ -92,7 +92,6 @@ function waterGuardianCast(unit, target){
   for(const h of impact){
     if(!inMap(h.q,h.r)) continue;
     addFlash(h.q,h.r,"#55d8f2",0.4);
-    if(!canAttackHex(unit.hex,h,Math.max(unit.range,hexDistance(unit.hex,h)))) continue;
     const enemy=enemyAt(h);
     if(enemy) dealDamage(unit,enemy,unit.attack);
   }
