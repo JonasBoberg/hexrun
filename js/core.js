@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SPRITE_PATHS = {
   Ranger:'champion_sprites/Ranger_ingame.png',
   Medic:'champion_sprites/Medic_ingame.png',
-  Tank:'champion_sprites/Elephant_ingame.png',
+  Elephant:'champion_sprites/Elephant_ingame.png',
   Runner:'champion_sprites/Hamstronaut_ingame.png',
   Magician:'champion_sprites/Magician_ingame.png',
   Riftling:'champion_sprites/Riftling_ingame.png',
@@ -156,7 +156,7 @@ const UNIT_DEFS = {
     desc:'Pierces a line of 4 hexes in a chosen direction AND the opposite direction, damaging every enemy on both lines.' },
   Medic:    { hp:6, speed:2, heal:2, glyph:'M', color:'#7aa2ff',
     desc:'Heals itself and its teammate for 2 HP (scales with upgrades).' },
-  Tank:     { hp:8, speed:1, attack:2, range:1, knockback:4, glyph:'T', color:'#ffd166',
+  Elephant:     { hp:8, speed:1, attack:2, range:1, knockback:4, glyph:'T', color:'#ffd166',
     desc:'Slams nearby enemies for 2 damage and knocks them back up to 4 hexes.' },
   Runner:   { hp:1, speed:3, attack:2, aoeRange:2, glyph:'N', color:'#7ee787',
     desc:'Moves up to its speed in a straight line along the 1, 3, 5, 7, 9, and 11 o’clock directions. Deals 2 damage to all enemies within 2 hexes.' },
@@ -169,13 +169,13 @@ const UNIT_DEFS = {
   'Water Guardian': { hp:5, speed:2, attack:2, range:2, glyph:'W', color:'#63d9ef',
     desc:'Walks on water. Attacks one hex two spaces away in a Magician direction for 2 damage. On water, the attack splashes to adjacent hexes and heals 1 HP per enemy hit.' },
 };
-const UNIT_LIST = ['Ranger','Medic','Tank','Runner','Magician','Riftling','Assassin','Water Guardian'];
+const UNIT_LIST = ['Ranger','Medic','Elephant','Runner','Magician','Riftling','Assassin','Water Guardian'];
 
 const ENEMY_DEFS = {
   grunt:  { name:'Grunt',  hp:3, speed:3, attack:1, range:1, glyph:'g', color:'#ff8b6b' },
   brute:  { name:'Brute',  hp:9, speed:1, attack:3, range:1, glyph:'b', color:'#e14b4b' },
   archer: { name:'Archer', hp:3, speed:2, attack:2, range:3, glyph:'a', color:'#ff5e9c' },
-  snake:  { name:'Snake',  hp:14, speed:2, attack:3, range:1, glyph:'s', color:'#a3e635' },
+  snake:  { name:'Snake',  hp:14, speed:2, attack:3, range:2, glyph:'s', color:'#a3e635' },
 };
 
 // persistent run state
@@ -190,7 +190,7 @@ function freshRun(chosen){
     buffs:{
       Ranger:{hpBonus:0,speedBonus:0,attack:0,range:0},
       Medic:{hpBonus:0,healBonus:0,speedBonus:0},
-      Tank:{hpBonus:0,speedBonus:0,attack:0,range:0,knockback:0,firstMoveBonus:false},
+      Elephant:{hpBonus:0,speedBonus:0,attack:0,range:0,knockback:0,firstMoveBonus:false},
       Runner:{hpBonus:0,speedBonus:0,attack:0},
       Magician:{hpBonus:0,swapHeal:false},
       Riftling:{hpBonus:0,speedBonus:0},
@@ -424,7 +424,7 @@ function canAttackHex(from,to,range){
   return true;
 }
 
-function tankEnemiesInRange(unit){
+function elephantEnemiesInRange(unit){
   const range=Math.max(1,unit.range||0);
   return hexesInRange(unit.hex,range)
     .filter(h=>canAttackHex(unit.hex,h,range))
@@ -469,11 +469,11 @@ function computeAbility(unit){
     const affected=new Set(targets);
     return {targets, affected, cast:()=>medicCast(unit)};
   }
-  if(unit.type==='Tank'){
+  if(unit.type==='Elephant'){
     const affected=new Set();
-    for(const hit of tankEnemiesInRange(unit)) affected.add(key(hit.hex));
+    for(const hit of elpehantEnemiesInRange(unit)) affected.add(key(hit.hex));
     const targets=new Set([key(unit.hex)]); // self-cast
-    return {targets, affected, cast:()=>tankCast(unit)};
+    return {targets, affected, cast:()=>elephantCast(unit)};
   }
   if(unit.type==='Runner'){
     const affected=new Set();

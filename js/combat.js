@@ -19,8 +19,8 @@ function medicCast(unit){
   if(ally){ startPulseAnim(ally,0.3); healUnit(ally, unit.heal); }
   pushLog("p", "Medic heals +"+unit.heal+" to self"+(ally?" and "+ally.type:"")+".");
 }
-function tankCast(unit){
-  const hits=tankEnemiesInRange(unit).map(({hex,enemy:e})=>{
+function elephantCast(unit){
+  const hits=elephantEnemiesInRange(unit).map(({hex,enemy:e})=>{
     let dir=0, closest=Infinity;
     for(let d=0;d<6;d++){
       const distance=hexDistance(hexNeighbor(unit.hex,d),hex);
@@ -30,7 +30,7 @@ function tankCast(unit){
   });
   startPulseAnim(unit,0.32);
   addFlash(unit.hex.q,unit.hex.r,"#ffd166",0.4);
-  pushLog("p", "Tank slams "+hits.length+" enemy unit(s).");
+  pushLog("p", "Elephant slams "+hits.length+" enemy unit(s).");
   for(const {e,dir} of hits){
     addFlash(e.hex.q,e.hex.r,"#ff8b3a",0.4);
     dealDamage(unit,e,unit.attack);
