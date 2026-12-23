@@ -180,6 +180,16 @@ function render(){
       ctx.fill();
     }
     ctx.restore();
+    if(game.fireHexes.has(key(h))){
+      ctx.save();
+      hexPath(x,y,HEX_SIZE*0.94); ctx.clip();
+      const fireGlow=ctx.createRadialGradient(x,y,HEX_SIZE*0.08,x,y,HEX_SIZE);
+      fireGlow.addColorStop(0,'rgba(255,215,90,.72)');
+      fireGlow.addColorStop(0.48,'rgba(255,100,35,.62)');
+      fireGlow.addColorStop(1,'rgba(190,35,25,.5)');
+      ctx.fillStyle=fireGlow; ctx.fillRect(x-HEX_SIZE,y-HEX_SIZE,HEX_SIZE*2,HEX_SIZE*2);
+      ctx.restore();
+    }
     hexPath(x,y,HEX_SIZE*0.97);
     ctx.lineWidth=1.4;
     ctx.strokeStyle=currentWorld.id==='cinder'?"rgba(255,177,128,.34)":"rgba(120,150,220,.3)";

@@ -16,6 +16,7 @@ const SPRITE_PATHS = {
   Riftling:'champion_sprites/Riftling_ingame.png',
   Assassin:'champion_sprites/Assassin_ingame.png',
   'Water Guardian':'champion_sprites/Water_Guardian_ingame.png',
+  Fox:'champion_sprites/Fox_ingame.png',
   grunt:'enemy_sprites/Spider_ingame.png',
   brute:'enemy_sprites/Brute_ingame.png',
   archer:'enemy_sprites/Archer_ingame.png',
@@ -168,8 +169,10 @@ const UNIT_DEFS = {
     desc:'Strikes an adjacent enemy, then vaults over enemies in a straight line to open ground beyond them.' },
   'Water Guardian': { hp:5, speed:2, attack:2, range:2, glyph:'W', color:'#63d9ef',
     desc:'Walks on water. Attacks one hex two spaces away in a Magician direction for 2 damage. On water, the attack splashes to adjacent hexes and heals 1 HP per enemy hit.' },
+  Fox: { hp:5, speed:2, glyph:'F', color:'#ff7043',
+    desc:'Ignites an empty land hex within 3 hexes. Fire stays walkable and deals 2 damage to any unit that enters it.' },
 };
-const UNIT_LIST = ['Ranger','Medic','Elephant','Runner','Magician','Riftling','Assassin','Water Guardian'];
+const UNIT_LIST = ['Ranger','Medic','Elephant','Runner','Magician','Riftling','Assassin','Water Guardian','Fox'];
 
 const ENEMY_DEFS = {
   grunt:  { name:'Grunt',  hp:3, speed:3, attack:1, range:1, glyph:'g', color:'#ff8b6b' },
@@ -196,6 +199,7 @@ function freshRun(chosen){
       Riftling:{hpBonus:0,speedBonus:0},
       Assassin:{hpBonus:0,speedBonus:0,attack:0},
       'Water Guardian':{hpBonus:0,speedBonus:0,attack:0,range:0},
+      Fox:{hpBonus:0,speedBonus:0,fireRange:0,fireDamage:0},
     },
     upgradesTaken:[],
   };
@@ -289,6 +293,7 @@ function startLevel(level){
     enemySpawns:ENEMY_SPAWNS.map(s=>({...s})),   // green hexes = win targets
     turnActionsUsed:0, turnNumber:1,
     turn:'player', log:[], over:false,
+    fireHexes:new Set(),
     flashes:[], floaters:[],
   };
   selectedUnit=null; hoveredUnit=null; clearPreview();
@@ -513,6 +518,14 @@ function computeAbility(unit){
       }
     }
     return {targets, affected, cast:th=>waterGuardianCast(unit,th)};
+  }
+  if(unit.type==='Fox'){
+    const range=3+(run.buffs.Fox.fireRange||0);
+    const targets=new Set(hexesInRange(unit.hex,range)
+      .filter(h=>h.terrain==='land'&&!isOccupied(h.q,h.r)&&!game.fireHexes.has(key(h))
+        &&canAttackHex(unit.hex,h,range))
+      .map(key));
+    return {targets, affected:new Set(targets), cast:th=>foxCast(unit,th)};
   }
   return {targets:new Set(), affected:new Set(), cast:()=>{}};
 }

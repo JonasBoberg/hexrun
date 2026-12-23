@@ -29,6 +29,7 @@ async function performMove(unit, hex){
   busy=true;
   const from={...unit.hex};
   unit.hex={...hex};
+  triggerFireDamage(unit);
   if(unit.firstMoveBonus && !unit.firstMoveUsed) unit.firstMoveUsed=true;
   consumeAction(unit,'walk');
   if(unit.type==='Riftling') startTeleportAnim(unit,from,hex);
@@ -114,7 +115,9 @@ async function enemyAct(e){
   for(const step of movePath){
     if(isOccupied(step.q,step.r)||isObstacle(step.q,step.r)||isWater(step.q,step.r)) break;
     slideUnitTo(e, step, ANIM_ENEMY_STEP);
+    triggerFireDamage(e);
     await sleep(ANIM_ENEMY_STEP+10);
+    if(e.dead) break;
     const nd=hexDistance(e.hex,target.hex);
     if(nd<=e.range&&canAttackHex(e.hex,target.hex,e.range)){
       startLungeAnim(e, target.hex, HEX_SIZE*0.5);

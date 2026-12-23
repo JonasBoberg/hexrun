@@ -65,6 +65,7 @@ function assassinCast(unit, target){
   const from={...unit.hex};
   unit.hex={...strike.landing};
   startMoveAnim(unit,from,unit.hex,ANIM_MOVE);
+  triggerFireDamage(unit);
   addFlash(strike.enemy.hex.q,strike.enemy.hex.r,unit.color,0.4);
   pushLog("p","Assassin strikes through "+ENEMY_DEFS[strike.enemy.type].name+".");
   dealDamage(unit,strike.enemy,unit.attack);
@@ -97,6 +98,17 @@ function waterGuardianCast(unit, target){
   }
 }
 
+function foxCast(unit, target){
+  const range=3+(run.buffs.Fox.fireRange||0);
+  const k=key(target);
+  if(!inMap(target.q,target.r)||terrainAt(target.q,target.r)!=='land'||isOccupied(target.q,target.r)
+    ||game.fireHexes.has(k)||!canAttackHex(unit.hex,target,range)) return;
+  game.fireHexes.add(k);
+  startPulseAnim(unit,0.3);
+  addFlash(target.q,target.r,'#ff642e',0.55);
+  pushLog('p','Fox ignites an empty hex.');
+}
+
 function knockbackAnim(enemy, dir, distance){
   let cur={...enemy.hex}, lastLand={...enemy.hex};
   for(let i=0;i<distance;i++){
@@ -110,7 +122,10 @@ function knockbackAnim(enemy, dir, distance){
     cur=next;
     lastLand={...next};
   }
-  if(lastLand.q!==enemy.hex.q||lastLand.r!==enemy.hex.r) slideUnitTo(enemy, lastLand, ANIM_KB);
+  if(lastLand.q!==enemy.hex.q||lastLand.r!==enemy.hex.r){
+    slideUnitTo(enemy, lastLand, ANIM_KB);
+    triggerFireDamage(enemy);
+  }
 }
 
 function healUnit(u, amt){
@@ -140,4 +155,9 @@ function dealDamage(attacker, target, amt){
     if(attacker.type==='Water Guardian'&&isWater(attacker.hex.q,attacker.hex.r)) healUnit(attacker,1);
   }
   if(defeated&&attacker.owner==='player'&&target.owner==='enemy'&&aliveEnemies().length===0) checkLevelEnd();
+}
+
+function triggerFireDamage(unit){
+  if(unit.dead||!game.fireHexes.has(key(unit.hex))) return;
+  dealDamage({owner:'environment',type:'Fire'},unit,2+(run.buffs.Fox.fireDamage||0));
 }
