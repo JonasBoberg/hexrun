@@ -261,6 +261,10 @@ const ENEMY_ROSTERS = {
   11:['hound','hound','archer','archer','bob'],
   12:['hound','hound','hound','bob','snake'],
   13:['archer','archer','archer','snake'],
+  14:['snake','snake','snake','snake'],
+  15:['archer','archer','snake','snake','bob','bob'],
+  16:['bob','bob','bob','bob','bob','bob','bob','bob'],
+  17:['archer','archer','snake','snake','archer','archer','snake','snake'],
 };
 
 function enemyRoster(level){
