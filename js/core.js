@@ -18,11 +18,11 @@ const SPRITE_PATHS = {
   'Water Guardian':'champion_sprites/Water_Guardian_ingame.png',
   Fox:'champion_sprites/Fox_ingame.png',
   grunt:'enemy_sprites/Spider_ingame.png',
-  hound:'enemy_sprites/Spider_ingame.png',
+  hound:'enemy_sprites/Hound_ingame.png',
   brute:'enemy_sprites/Brute_ingame.png',
   warden:'enemy_sprites/Brute_ingame.png',
   archer:'enemy_sprites/Archer_ingame.png',
-  warlock:'enemy_sprites/Archer_ingame.png',
+  warlock:'enemy_sprites/Bob_ingame.png',
   snake:'enemy_sprites/Snake_ingame.png',
 };
 const SPRITE_BOUNDS = {
@@ -34,6 +34,8 @@ const SPRITE_BOUNDS = {
   'enemy_sprites/Spider_ingame.png':[140,130,880,894],
   'enemy_sprites/Brute_ingame.png':[23,15,470,563],
   'enemy_sprites/Archer_ingame.png':[8,13,489,571],
+  'enemy_sprites/Hound_ingame.png':[140,130,880,894],
+  'enemy_sprites/Bob_ingame.png':[114,148,923,875],
 };
 const SPRITES = {};
 const spriteTypesByPath=new Map();
