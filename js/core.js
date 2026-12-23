@@ -268,7 +268,7 @@ const ENEMY_ROSTERS = {
 };
 
 function enemyRoster(level){
-  const rosterLevel=Math.max(1,Math.min(13,Math.floor(level)));
+  const rosterLevel=Math.max(1,Math.min(17,Math.floor(level)));
   return ENEMY_ROSTERS[rosterLevel].slice();
 }
 
