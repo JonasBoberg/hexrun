@@ -85,7 +85,7 @@ function riftlingCast(unit, target){
 
 function waterGuardianCast(unit, target){
   const validTarget=MAGICIAN_MOVE_DIRS.some(([dq,dr])=>unit.hex.q+dq===target.q&&unit.hex.r+dr===target.r);
-  if(!validTarget||!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||terrainAt(target.q,target.r)==='lava'||!canAttackHex(unit.hex,target,unit.range)) return;
+  if(!validTarget||!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||!canAttackHex(unit.hex,target,unit.range)) return;
   const standingOnWater=isWater(unit.hex.q,unit.hex.r);
   const impact=standingOnWater?[target,...HEX_DIRS.map((_,d)=>hexNeighbor(target,d))]:[target];
   startLungeAnim(unit,target,HEX_SIZE*0.45);

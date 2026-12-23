@@ -39,9 +39,7 @@ function fitCanvas(){
   canvas.width=Math.round(w*dpr); canvas.height=Math.round(hht*dpr);
   canvas.style.width=w+"px"; canvas.style.height=hht+"px";
   canvas.style.aspectRatio=w+" / "+hht;
-  canvas.style.background=currentWorld.id==='cinder'
-    ?'radial-gradient(120% 120% at 50% 0%, #482b2c, #1d1521)'
-    :'';
+  canvas.style.background='';
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 function hexCenter(h){ const p=hexToPixel(h); return {x:p.x+origin.x, y:p.y+origin.y}; }
@@ -159,22 +157,11 @@ function render(){
   // hexes
   for(const h of MAP.values()){
     const {x,y}=hexCenter(h);
-    const terrain=currentWorld.id==='cinder'?null:TERRAIN_SPRITES[h.terrain];
+    const terrain=TERRAIN_SPRITES[h.terrain];
     hexPath(x,y,HEX_SIZE*0.97);
     ctx.save(); ctx.clip();
     if(terrain&&terrain.complete&&terrain.naturalWidth>0){
       ctx.drawImage(terrain,x-HEX_SIZE,y-HEX_SIZE,HEX_SIZE*2,HEX_SIZE*2);
-    } else if(currentWorld.id==='cinder'){
-      if(h.terrain==='lava'){
-        const glow=ctx.createRadialGradient(x,y,HEX_SIZE*0.08,x,y,HEX_SIZE);
-        glow.addColorStop(0,'#ffc45c');
-        glow.addColorStop(0.42,'#ed6a36');
-        glow.addColorStop(1,'#812f31');
-        ctx.fillStyle=glow;
-      } else {
-        ctx.fillStyle=currentWorld.terrainColors[h.terrain]||currentWorld.terrainColors.land;
-      }
-      ctx.fill();
     } else {
       ctx.fillStyle=h.terrain==='mountain'?'#626b83':h.terrain==='water'?'#1673ae':'#4c8c42';
       ctx.fill();
@@ -192,7 +179,7 @@ function render(){
     }
     hexPath(x,y,HEX_SIZE*0.97);
     ctx.lineWidth=1.4;
-    ctx.strokeStyle=currentWorld.id==='cinder'?"rgba(255,177,128,.34)":"rgba(120,150,220,.3)";
+    ctx.strokeStyle="rgba(120,150,220,.3)";
     ctx.stroke();
 
     // spawn markers: blue dot = home spawn, green dot = enemy spawn (win target)

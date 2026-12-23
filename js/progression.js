@@ -34,7 +34,7 @@ const UPGRADES = [
   { type:'Water Guardian', id:'wg_speed', tier:'silver', icon:'🏃', name:'Swift Current', desc:'Water Guardian +1 movement speed.', apply:r=>{ r.buffs['Water Guardian'].speedBonus+=1; } },
   { type:'Fox', id:'fox_fire_damage', tier:'silver', icon:'🔥', name:'Foxfire', desc:'Fox’s fire deals +1 damage when a unit enters it.', apply:r=>{ r.buffs.Fox.fireDamage+=1; } },
   { type:'Fox', id:'fox_fire_range', tier:'silver', icon:'🦊', name:'Wildfire', desc:'Fox can ignite hexes 1 hex farther away.', apply:r=>{ r.buffs.Fox.fireRange+=1; } },
-  { type:'Fox', id:'fox_speed', tier:'silver', icon:'🏃', name:'Cinderstep', desc:'Fox +1 movement speed.', apply:r=>{ r.buffs.Fox.speedBonus+=1; } },
+  { type:'Fox', id:'fox_speed', tier:'silver', icon:'🏃', name:'Swiftstep', desc:'Fox +1 movement speed.', apply:r=>{ r.buffs.Fox.speedBonus+=1; } },
   { type:'Fox', id:'fox_hp', icon:'❤️', name:'Emberheart', desc:'Fox +2 max HP.', apply:r=>{ r.buffs.Fox.hpBonus+=2; } },
   { id:'opening_tempo', tier:'silver', icon:'⏱️', name:'Opening Tempo', desc:'During the first 2 turns of each level, you may use Walk or Ability twice in a turn.', once:true, apply:r=>{ r.global.repeatActionsFirstTurns=true; } },
 ];

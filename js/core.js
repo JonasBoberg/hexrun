@@ -82,7 +82,7 @@ function lineFrom(start, dir, range){
   for(let i=0;i<range;i++){ cur=hexNeighbor(cur,dir); const k=key(cur);
     if(!MAP.has(k)) break;
     const terrain=MAP.get(k).terrain;
-    if(terrain==='mountain'||terrain==='water'||terrain==='lava') break;
+    if(terrain==='mountain'||terrain==='water') break;
     out.push({...cur}); }
   return out;
 }
@@ -98,17 +98,10 @@ function offsetToAxial(col,row){ // pointy-top, odd-r
 const MAP = new Map();       // "q,r" -> {q,r,col,row,type,terrain}
 const WORLD_DEFS = {
   verdant:{
-    id:'verdant', name:'Verdant Wilds', cols:8, rows:10, mountains:3, water:5, lava:0,
+    id:'verdant', name:'Verdant Wilds', cols:8, rows:10, mountains:3, water:5,
     playerSpawns:[[3,9],[4,9]],
     enemySpawns:[[3,0],[4,0]],
     enemyExtra:[[2,0],[5,0],[3,1],[4,1],[2,1],[5,1],[3,2],[4,2]],
-  },
-  cinder:{
-    id:'cinder', name:'Cinderwild', cols:10, rows:8, mountains:5, water:0, lava:8,
-    playerSpawns:[[4,7],[5,7]],
-    enemySpawns:[[4,0],[5,0]],
-    enemyExtra:[[3,0],[6,0],[4,1],[5,1],[3,1],[6,1],[4,2],[5,2]],
-    terrainColors:{land:'#4a3b37',mountain:'#78605a',lava:'#db542f'},
   },
 };
 let currentWorld=WORLD_DEFS.verdant;
@@ -116,7 +109,7 @@ let lastTerrainLayout='';
 let PLAYER_SPAWNS=[], ENEMY_SPAWNS=[]; // axial hexes, filled by buildMap
 
 function buildMap(level=1){
-  currentWorld=level>=10?WORLD_DEFS.cinder:WORLD_DEFS.verdant;
+  currentWorld=WORLD_DEFS.verdant;
   MAP.clear();
   const candidates=[];
   const reserved=new Set([...currentWorld.playerSpawns,...currentWorld.enemySpawns,...currentWorld.enemyExtra].map(([col,row])=>col+','+row));
@@ -133,16 +126,14 @@ function buildMap(level=1){
   }
   const mountains=candidates.slice(0,currentWorld.mountains);
   const waters=candidates.slice(currentWorld.mountains,currentWorld.mountains+currentWorld.water);
-  const lava=candidates.slice(currentWorld.mountains+currentWorld.water,currentWorld.mountains+currentWorld.water+currentWorld.lava);
-  const terrainCount=currentWorld.mountains+currentWorld.water+currentWorld.lava;
-  const layout=currentWorld.id+'|'+mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';')+'|'+lava.map(h=>h.col+','+h.row).sort().join(';');
+  const terrainCount=currentWorld.mountains+currentWorld.water;
+  const layout=currentWorld.id+'|'+mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';');
   if(layout===lastTerrainLayout && candidates.length>terrainCount){
     mountains[0]=candidates[terrainCount];
   }
-  lastTerrainLayout=currentWorld.id+'|'+mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';')+'|'+lava.map(h=>h.col+','+h.row).sort().join(';');
+  lastTerrainLayout=currentWorld.id+'|'+mountains.map(h=>h.col+','+h.row).sort().join(';')+'|'+waters.map(h=>h.col+','+h.row).sort().join(';');
   for(const h of mountains) MAP.get(key(h)).terrain='mountain';
   for(const h of waters) MAP.get(key(h)).terrain='water';
-  for(const h of lava) MAP.get(key(h)).terrain='lava';
   PLAYER_SPAWNS=currentWorld.playerSpawns.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
   ENEMY_SPAWNS=currentWorld.enemySpawns.map(cr=>({...offsetToAxial(cr[0],cr[1])}));
   for(const s of PLAYER_SPAWNS){ const h=MAP.get(key(s)); if(h) h.type='pspawn'; }
@@ -151,7 +142,7 @@ function buildMap(level=1){
 function terrainAt(q,r){ const h=MAP.get(key({q,r})); return h?h.terrain:null; }
 function isObstacle(q,r){
   const terrain=terrainAt(q,r);
-  return terrain==='mountain'||terrain==='lava'||terrain===null;
+  return terrain==='mountain'||terrain===null;
 }
 function isWater(q,r){ return terrainAt(q,r)==='water'; }
 function inMap(q,r){ return MAP.has(key({q,r})); }
@@ -421,7 +412,7 @@ function canAttackHex(from,to,range){
   if(distance>range) return false;
   const blocksAttack=(h)=>{
     const terrain=terrainAt(h.q,h.r);
-    return terrain==='mountain'||terrain==='water'||terrain==='lava';
+    return terrain==='mountain'||terrain==='water';
   };
   if(distance===2){
     // A two-hex ray can pass through either of its two intermediate cells.
@@ -516,7 +507,7 @@ function computeAbility(unit){
     const standingOnWater=isWater(unit.hex.q,unit.hex.r);
     for(const [dq,dr] of MAGICIAN_MOVE_DIRS){
       const target={q:unit.hex.q+dq,r:unit.hex.r+dr};
-      if(!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||terrainAt(target.q,target.r)==='lava'||!canAttackHex(unit.hex,target,unit.range)) continue;
+      if(!inMap(target.q,target.r)||terrainAt(target.q,target.r)==='mountain'||!canAttackHex(unit.hex,target,unit.range)) continue;
       targets.add(key(target));
       const impact=standingOnWater?[target,...HEX_DIRS.map((_,d)=>hexNeighbor(target,d))]:[target];
       for(const h of impact){
