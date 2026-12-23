@@ -26,16 +26,21 @@ const SPRITE_PATHS = {
   snake:'enemy_sprites/Snake_ingame.png',
 };
 const SPRITE_BOUNDS = {
-  'champion_sprites/Ranger_ingame.png':[15,15,495,575],
-  'champion_sprites/Medic_ingame.png':[114,148,923,875],
-  'champion_sprites/Elephant_ingame.png':[121,348,900,1131],
-  'champion_sprites/Hamstronaut_ingame.png':[204,110,782,930],
-  'champion_sprites/Magician_ingame.png':[28,22,496,525],
-  'enemy_sprites/Spider_ingame.png':[140,130,880,894],
-  'enemy_sprites/Brute_ingame.png':[23,15,470,563],
-  'enemy_sprites/Archer_ingame.png':[8,13,489,571],
-  'enemy_sprites/Hound_ingame.png':[140,130,880,894],
-  'enemy_sprites/Bob_ingame.png':[114,148,923,875],
+  'champion_sprites/Ranger_ingame.png':[0,12,507,591],
+  'champion_sprites/Medic_ingame.png':[0,0,528,541],
+  'champion_sprites/Elephant_ingame.png':[2,14,851,814],
+  'champion_sprites/Hamstronaut_ingame.png':[32,2,729,890],
+  'champion_sprites/Magician_ingame.png':[0,0,471,650],
+  'champion_sprites/Riftling_ingame.png':[0,2,503,485],
+  'champion_sprites/Assassin_ingame.png':[4,5,551,481],
+  'champion_sprites/Water_Guardian_ingame.png':[3,9,1019,1067],
+  'champion_sprites/Fox_ingame.png':[3,0,546,479],
+  'enemy_sprites/Spider_ingame.png':[136,128,880,896],
+  'enemy_sprites/Hound_ingame.png':[0,7,461,520],
+  'enemy_sprites/Brute_ingame.png':[0,0,487,570],
+  'enemy_sprites/Archer_ingame.png':[0,0,506,579],
+  'enemy_sprites/Bob_ingame.png':[60,27,873,761],
+  'enemy_sprites/Snake_ingame.png':[2,0,582,469],
 };
 const SPRITES = {};
 const spriteTypesByPath=new Map();
