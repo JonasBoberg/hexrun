@@ -476,7 +476,7 @@ function computeAbility(unit){
   }
   if(unit.type==='Elephant'){
     const affected=new Set();
-    for(const hit of elpehantEnemiesInRange(unit)) affected.add(key(hit.hex));
+    for(const hit of elephantEnemiesInRange(unit)) affected.add(key(hit.hex));
     const targets=new Set([key(unit.hex)]); // self-cast
     return {targets, affected, cast:()=>elephantCast(unit)};
   }
