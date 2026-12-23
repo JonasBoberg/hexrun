@@ -22,7 +22,7 @@ const SPRITE_PATHS = {
   brute:'enemy_sprites/Brute_ingame.png',
   warden:'enemy_sprites/Brute_ingame.png',
   archer:'enemy_sprites/Archer_ingame.png',
-  warlock:'enemy_sprites/Bob_ingame.png',
+  bob:'enemy_sprites/Bob_ingame.png',
   snake:'enemy_sprites/Snake_ingame.png',
 };
 const SPRITE_BOUNDS = {
@@ -184,7 +184,7 @@ const ENEMY_DEFS = {
   brute:  { name:'Brute',  hp:9, speed:1, attack:3, range:1, glyph:'b', color:'#e14b4b' },
   archer: { name:'Archer', hp:3, speed:2, attack:2, range:3, glyph:'a', color:'#ff5e9c' },
   hound:  { name:'Hound',  hp:5, speed:3, attack:2, range:1, glyph:'h', color:'#ffb347' },
-  warlock:{ name:'Warlock',hp:6, speed:2, attack:3, range:3, glyph:'w', color:'#c084fc' },
+  bob:    { name:'Bob',hp:6, speed:2, attack:3, range:3, glyph:'w', color:'#c084fc' },
   warden: { name:'Warden', hp:14,speed:1, attack:4, range:1, glyph:'W', color:'#b54747' },
   snake:  { name:'Snake',  hp:24, speed:2, attack:5, range:2, glyph:'s', color:'#a3e635' },
 };
@@ -264,12 +264,12 @@ const ENEMY_ROSTERS = {
   5:['grunt','grunt','archer'],
   6:['grunt','grunt','hound','hound','brute'],
   7:['grunt','hound','hound','archer','archer'],
-  8:['grunt','brute','brute','warlock','warlock'],
-  9:['snake', 'snake'],
+  8:['brute','brute','bob','bob'],
+  9:['snake'],
   10:['hound','hound','hound','hound'],
-  11:['hound','hound','archer','archer','brute','warlock','warden'],
-  12:['hound','hound','hound','archer','brute','brute','warlock','warden','snake'],
-  13:['archer','archer','archer','warden','snake','snake'],
+  11:['hound','hound','archer','archer','bob'],
+  12:['hound','hound','hound','bob','snake'],
+  13:['archer','archer','archer','snake'],
 };
 
 function enemyRoster(level){
