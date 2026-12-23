@@ -18,8 +18,11 @@ const SPRITE_PATHS = {
   'Water Guardian':'champion_sprites/Water_Guardian_ingame.png',
   Fox:'champion_sprites/Fox_ingame.png',
   grunt:'enemy_sprites/Spider_ingame.png',
+  hound:'enemy_sprites/Spider_ingame.png',
   brute:'enemy_sprites/Brute_ingame.png',
+  warden:'enemy_sprites/Brute_ingame.png',
   archer:'enemy_sprites/Archer_ingame.png',
+  warlock:'enemy_sprites/Archer_ingame.png',
   snake:'enemy_sprites/Snake_ingame.png',
 };
 const SPRITE_BOUNDS = {
@@ -178,7 +181,10 @@ const ENEMY_DEFS = {
   grunt:  { name:'Grunt',  hp:3, speed:3, attack:1, range:1, glyph:'g', color:'#ff8b6b' },
   brute:  { name:'Brute',  hp:9, speed:1, attack:3, range:1, glyph:'b', color:'#e14b4b' },
   archer: { name:'Archer', hp:3, speed:2, attack:2, range:3, glyph:'a', color:'#ff5e9c' },
-  snake:  { name:'Snake',  hp:14, speed:2, attack:3, range:2, glyph:'s', color:'#a3e635' },
+  hound:  { name:'Hound',  hp:5, speed:3, attack:2, range:1, glyph:'h', color:'#ffb347' },
+  warlock:{ name:'Warlock',hp:6, speed:2, attack:3, range:3, glyph:'w', color:'#c084fc' },
+  warden: { name:'Warden', hp:14,speed:1, attack:4, range:1, glyph:'W', color:'#b54747' },
+  snake:  { name:'Snake',  hp:24, speed:2, attack:5, range:2, glyph:'s', color:'#a3e635' },
 };
 
 // persistent run state
@@ -248,23 +254,25 @@ function makeUnit(type, owner, spawnHex, playerIndex){
   return u;
 }
 
+const ENEMY_ROSTERS = {
+  1:['grunt'],
+  2:['grunt','grunt'],
+  3:['grunt','grunt','brute'],
+  4:['grunt','archer','brute'],
+  5:['grunt','grunt','grunt','grunt','grunt','grunt'],
+  6:['grunt','grunt','hound','hound','brute','archer'],
+  7:['grunt','hound','hound','archer','archer','brute','warlock'],
+  8:['hound','hound','archer','archer','brute','brute','warlock','warden'],
+  9:['snake', 'snake'],
+  10:['grunt','hound','hound','archer','brute','warlock','warden'],
+  11:['hound','hound','grunt','archer','archer','brute','warlock','warden'],
+  12:['hound','hound','hound','archer','brute','brute','warlock','warden','snake'],
+  13:['hound','hound','grunt','archer','archer','brute','brute','warlock','warden','snake'],
+};
+
 function enemyRoster(level){
-  if(level===9) return ['snake'];
-  const r=[];
-  if(level===1) r.push('grunt');
-  else if(level===2) r.push('grunt','grunt');
-  else if(level===3) r.push('grunt','grunt','brute');
-  else if(level===4) r.push('grunt','archer','brute');
-  else if(level===5) r.push('grunt','grunt','grunt','grunt','grunt','grunt');
-  else {
-    const g=Math.min(2+Math.floor((level-6)/4),3);
-    const bt=Math.min(1+Math.floor((level-6)/5),2);
-    const a=Math.min(Math.max(0,Math.floor((level-7)/5)),2);
-    for(let i=0;i<g;i++) r.push('grunt');
-    for(let i=0;i<bt;i++) r.push('brute');
-    for(let i=0;i<a;i++) r.push('archer');
-  }
-  return r;
+  const rosterLevel=Math.max(1,Math.min(13,Math.floor(level)));
+  return ENEMY_ROSTERS[rosterLevel].slice();
 }
 
 function startLevel(level){
@@ -276,15 +284,12 @@ function startLevel(level){
   });
   const roster=enemyRoster(level);
   const enemies=[];
-  const scale = (def)=>({hp:def.hp+level+1, attack:def.attack+Math.floor(level/3)});
   const enemySlots=[...currentWorld.enemySpawns, ...currentWorld.enemyExtra];
   roster.forEach((t,i)=>{
-    const def=ENEMY_DEFS[t]; const sc=scale(def);
     const cr=enemySlots[i%enemySlots.length];
     const sp=offsetToAxial(cr[0],cr[1]);
     const e=makeUnit(t,'enemy',sp);
-    e.maxHp=sc.hp; e.hp=sc.hp;
-    e.attack=Math.max(1,sc.attack-run.global.enemyAttackMalus); e.range=def.range;
+    e.attack=Math.max(1,e.attack-run.global.enemyAttackMalus);
     enemies.push(e);
   });
   game={
