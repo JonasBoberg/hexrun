@@ -93,7 +93,7 @@ function showActionChoice(unit,hex,event){
 function chooseActionChoice(action){
   const pending=pendingActionChoice;
   closeActionChoice();
-  if(!pending||!game||busy||game.turn!=='player'||game.turnActionsUsed>=2
+  if(!pending||!game||busy||game.turn!=='player'||(!game.levelCleared&&game.turnActionsUsed>=2)
     ||selectedUnit!==pending.unit||pending.unit.dead) return;
 
   const {unit,hex}=pending;
@@ -113,7 +113,7 @@ canvas.addEventListener('pointermove', e=>{
   if(!game||busy) return;
   const h=hexFromEvent(e);
   const u=unitAt(h.q,h.r);
-  if(u && u.owner==='player' && !u.dead && game.turnActionsUsed<2){
+  if(u && u.owner==='player' && !u.dead && (game.levelCleared||game.turnActionsUsed<2)){
     if(hoveredUnit!==u || hoveredEnemy){ hoveredUnit=u; hoveredEnemy=null; renderUnitCards(); }
   } else if(u && u.owner==='enemy' && !u.dead){
     if(hoveredEnemy!==u || hoveredUnit){ hoveredEnemy=u; hoveredUnit=null; renderUnitCards(); }
@@ -130,7 +130,7 @@ canvas.addEventListener('pointerdown', e=>{
   const k=key(h);
 
   // Show a local choice when this hex is valid for both available actions.
-  if(selectedUnit&&!selectedUnit.dead&&game.turn==='player'&&game.turnActionsUsed<2){
+  if(selectedUnit&&!selectedUnit.dead&&game.turn==='player'&&(game.levelCleared||game.turnActionsUsed<2)){
     const canWalk=canUseAction(selectedUnit,'walk')&&computeWalkable(selectedUnit).has(k);
     const canUseAbility=canUseAction(selectedUnit,'ability')&&computeAbility(selectedUnit).targets.has(k);
     if(canWalk&&canUseAbility){ showActionChoice(selectedUnit,h,e); return; }
@@ -138,7 +138,7 @@ canvas.addEventListener('pointerdown', e=>{
     if(canUseAbility){ performAbility(selectedUnit,{q:h.q,r:h.r}); return; }
   }
   // Click your own (alive) unit to select it.
-  if(clicked && clicked.owner==='player' && !clicked.dead && game.turnActionsUsed<2){
+  if(clicked && clicked.owner==='player' && !clicked.dead && (game.levelCleared||game.turnActionsUsed<2)){
     selectedUnit=clicked; hoveredUnit=null; renderUnitCards(); return;
   }
   // Otherwise deselect.
@@ -147,8 +147,8 @@ canvas.addEventListener('pointerdown', e=>{
 
 // buttons
 document.getElementById('endTurnBtn').onclick=()=>{ if(!busy) endPlayerTurn(); };
-document.getElementById('waitBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'wait')&&game.turnActionsUsed<2&&!busy) performWait(selectedUnit); };
-document.getElementById('retreatBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'retreat')&&game.turnActionsUsed<2&&!busy) performRetreat(selectedUnit); };
+document.getElementById('waitBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'wait')&&(!game.levelCleared&&game.turnActionsUsed<2)&&!busy) performWait(selectedUnit); };
+document.getElementById('retreatBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'retreat')&&(!game.levelCleared&&game.turnActionsUsed<2)&&!busy) performRetreat(selectedUnit); };
 document.getElementById('restartBtn').onclick=()=>{ if(confirm('Abandon this run and return to menu?')){ setScreen('menuScreen'); } };
 document.getElementById('shopBtn').onclick=openShop;
 document.getElementById('shopClose').onclick=closeShop;
@@ -187,7 +187,7 @@ document.addEventListener('keydown',e=>{
   if(!game||busy||game.turn!=='player') return;
   if(keyName==='1'||keyName==='2'){
     const unit=game.units[Number(keyName)-1];
-    if(unit&&!unit.dead&&game.turnActionsUsed<2){
+    if(unit&&!unit.dead&&(game.levelCleared||game.turnActionsUsed<2)){
       selectedUnit=unit; hoveredUnit=null; hoveredEnemy=null;
       renderUnitCards(); renderHud();
     }

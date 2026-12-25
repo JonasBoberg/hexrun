@@ -402,6 +402,7 @@ function isOccupied(q,r){ return !!unitAt(q,r); }
 function otherPlayer(unit){ return game.units.find(u=>u!==unit && !u.dead); }
 
 function canUseAction(unit,type){
+  if(game&&game.levelCleared) return type==='walk';
   if(!unit.usedActions.has(type)) return true;
   return run.global.repeatActionsFirstTurns&&game.turnNumber<=2&&(type==='walk'||type==='ability');
 }

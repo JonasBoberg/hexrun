@@ -9,12 +9,24 @@ function beginPlayerTurn(firstLevel){
   renderHud(); renderUnitCards();
 }
 
-function actionsRemaining(){ return Math.max(0, 2 - game.turnActionsUsed); }
+function actionsRemaining(){ return game.levelCleared ? 99 : Math.max(0, 2 - game.turnActionsUsed); }
 
 function afterPlayerAction(){
   // carry hp to run state
   for(const u of game.units){ if(u.runRef){u.runRef.hp=u.hp; u.runRef.wasDead=u.dead;} }
   renderUnitCards(); renderHud();
+  if(game.levelCleared){
+    busy=false;
+    game.turn='player';
+    selectedUnit=null;
+    for(const unit of alivePlayers()) unit.usedActions=new Set();
+    for(const unit of alivePlayers()){
+      const door=game.doors.find(d=>d.hex.q===unit.hex.q&&d.hex.r===unit.hex.r);
+      if(door){ enterDoor(door); return; }
+    }
+    renderUnitCards(); renderHud();
+    return;
+  }
   if(game.doorsUnlocked){
     for(const unit of alivePlayers()){
       const door=game.doors.find(d=>d.hex.q===unit.hex.q&&d.hex.r===unit.hex.r);
@@ -29,7 +41,7 @@ function afterPlayerAction(){
 
 function consumeAction(unit, type){
   unit.usedActions.add(type);
-  game.turnActionsUsed = Math.min(2, game.turnActionsUsed+1);
+  if(!game.levelCleared) game.turnActionsUsed = Math.min(2, game.turnActionsUsed+1);
 }
 async function performMove(unit, hex){
   busy=true;
@@ -86,6 +98,7 @@ async function performRetreat(unit){
 function endPlayerTurn(){
   if(busy) return;
   if(game.over) return;
+  if(game.levelCleared) return;
   if(actionsRemaining()>0){ /* allow early end */ }
   enemyTurn();
 }
@@ -176,6 +189,9 @@ function winLevel(message="All enemies defeated — level cleared!"){
   game.levelCleared=true;
   game.doorsUnlocked=true;
   busy=false;
+  game.turn='player';
+  game.turnActionsUsed=0;
+  for(const unit of game.units) unit.usedActions=new Set();
   run.depth=Math.max(run.depth,game.level);
   pushLog("p",message);
   clearPreview();

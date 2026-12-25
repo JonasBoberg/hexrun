@@ -23,7 +23,7 @@ function renderHud(){
   tp.textContent = game.turn==='player'?'Your turn':'Enemy turn…';
   tp.className = 'pill '+(game.turn==='player'?'turnPlayer':'turnEnemy');
   document.getElementById('actionsLeft').textContent=actionsRemaining();
-  document.getElementById('endTurnBtn').disabled=busy||game.turn!=='player';
+  document.getElementById('endTurnBtn').disabled=busy||game.turn!=='player'||game.levelCleared;
 }
 const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function unitCardHTML(u){
@@ -75,7 +75,7 @@ function renderUnitCards(){
     card.setAttribute('aria-label','Select '+unit.type+(unit.dead?', down':''));
     card.setAttribute('aria-pressed',String(unit===selectedUnit));
     const select=()=>{
-      if(unit.dead||busy||game.turn!=='player'||game.turnActionsUsed>=2) return;
+      if(unit.dead||busy||game.turn!=='player'||(!game.levelCleared&&game.turnActionsUsed>=2)) return;
       selectedUnit=unit; hoveredUnit=null; hoveredEnemy=null;
       renderUnitCards(); renderHud();
     };
@@ -97,10 +97,10 @@ function renderSelectedInfo(){
     if(canUseAction(u,'ability')&&!riftlingAbilityLocked) avail.push('Ability');
     if(canUseAction(u,'wait')) avail.push('Wait');
     if(canUseAction(u,'retreat')) avail.push('Retreat');
-    const left = 2-game.turnActionsUsed;
+    const left = game.levelCleared?'Unlimited movement':(2-game.turnActionsUsed)+' action'+(2-game.turnActionsUsed===1?'':'s')+' left this turn';
     si.innerHTML='<b>'+u.type+'</b><br>'+UNIT_DEFS[u.type].desc
-      +'<br><span class="muted">Blue=walk · Red=ability · Orange=hit. '+left+' action'+(left===1?'':'s')+' left this turn. '
-      +(left<=0?'End turn to continue.':(avail.length?'Available: '+avail.join(', '):''))+'</span>'
+      +'<br><span class="muted">Blue=walk · Red=ability · Orange=hit. '+left+'. '
+      +(game.levelCleared?'Walk to an unlocked door.':(2-game.turnActionsUsed<=0?'End turn to continue.':(avail.length?'Available: '+avail.join(', '):'')))+'</span>'
       +(riftlingAbilityLocked?'<br><span class="muted">Void Line is unavailable while your teammate is down.</span>':'');
   }
   else if(hoveredEnemy && !hoveredEnemy.dead){
@@ -110,7 +110,7 @@ function renderSelectedInfo(){
       +'<span class="muted">Red hexes = attack range. Moves toward the nearest player and strikes when in range.</span>';
   }
   else si.innerHTML='Click or hover one of your units. Hover an enemy to see its stats & threat range.';
-  const canAct=!!u&&u.owner==='player'&&!u.dead&&game.turn==='player'&&!busy&&game.turnActionsUsed<2;
+  const canAct=!!u&&u.owner==='player'&&!u.dead&&game.turn==='player'&&!busy&&(game.levelCleared||game.turnActionsUsed<2);
   document.getElementById('waitBtn').disabled=!canAct||!canUseAction(u,'wait');
   document.getElementById('retreatBtn').disabled=!canAct||!canUseAction(u,'retreat');
 }

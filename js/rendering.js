@@ -224,7 +224,7 @@ function render(){
 
   // highlights
   const showFor = selectedUnit || hoveredUnit;
-  if(showFor && showFor.owner==='player' && !showFor.dead && game.turn==='player' && !busy && game.turnActionsUsed<2){
+  if(showFor && showFor.owner==='player' && !showFor.dead && game.turn==='player' && !busy && (game.levelCleared||game.turnActionsUsed<2)){
     if(canUseAction(showFor,'walk')){
       const w = computeWalkable(showFor);
       for(const k of w){
@@ -249,7 +249,7 @@ function render(){
 
   // Preview the Riftling's Void Line when its teammate is hovered.
   const hoveredRiftling=hoveredUnit&&game.units.find(u=>u.type==='Riftling'&&u!==hoveredUnit&&!u.dead);
-  if(hoveredRiftling&&!busy&&game.turn==='player'&&game.turnActionsUsed<2&&canUseAction(hoveredRiftling,'ability')){
+  if(hoveredRiftling&&!busy&&game.turn==='player'&&(!game.levelCleared&&game.turnActionsUsed<2)&&canUseAction(hoveredRiftling,'ability')){
     for(const k of computeAbility(hoveredRiftling).affected){
       const h=MAP.get(k); if(!h)continue; const {x,y}=hexCenter(h);
       hexPath(x,y,HEX_SIZE*0.95);
