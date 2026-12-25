@@ -126,11 +126,25 @@
   .modal.active{display:flex}
   .modal .box{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:560px; width:100%; max-height:84vh; overflow-y:auto}
   .modal .shopBox{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:860px; width:100%; max-height:84vh; overflow-y:auto}
+  .modal .routeMapBox{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:560px; width:100%}
   .modal h3{margin-top:0}
   .modal .close{float:right}
   .modal ul{line-height:1.6; padding-left:18px; color:#cdd6f0}
   .modal li{margin:6px 0}
   .kbd{background:rgba(255,255,255,.08); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:.78rem}
+  .routeOverviewGrid{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .routeOverviewRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .routeOverviewNode{min-height:72px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted)}
+  .routeOverviewNode span{font-size:.7rem}
+  .routeOverviewNode b{font-size:1.1rem;color:var(--text)}
+  .routeOverviewNode small{font-size:.68rem}
+  .routeOverviewNode.current{border-color:#5ad1c5;background:rgba(90,209,197,.16);box-shadow:0 0 0 2px rgba(90,209,197,.18)}
+  .routeOverviewNode.completed{border-color:rgba(126,231,135,.55);background:rgba(126,231,135,.1)}
+  .routeOverviewNode.open{border-color:rgba(255,209,102,.55);background:rgba(255,209,102,.08)}
+  .routeOverviewNode.closed{opacity:.45}
+  .routeOverviewNode.checkpoint span{color:#ffd166}
+  .routeOverviewNode.empty{visibility:hidden}
+  .mapKey.current{color:#5ad1c5}.mapKey.completed{color:#7ee787}.mapKey.open{color:#ffd166}.mapKey.closed{color:#777}
 
   @media (max-width:720px){
     .side{flex:1 1 100%}

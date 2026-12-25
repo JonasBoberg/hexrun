@@ -149,7 +149,7 @@ function isObstacle(q,r){
   const terrain=terrainAt(q,r);
   if(terrain==='mountain'||terrain===null) return true;
   if(game&&game.doors&&!game.doorsUnlocked){
-    return game.doors.some(d=>d.hex.q===q&&d.hex.r===r);
+    return game.doors.some(d=>d.kind==='forward'||d.kind==='exit' ? d.hex.q===q&&d.hex.r===r : false);
   }
   return false;
 }
@@ -310,6 +310,16 @@ function getRouteNode(id){
   return null;
 }
 
+function getParentRouteNode(node){
+  if(!node) return null;
+  if(node.row===1) return getRouteNode('r0-c1');
+  if(node.row===2) return getRouteNode('r1-c1');
+  if(node.row===3) return getRouteNode('r2-c1');
+  if(node.row===4) return getRouteNode('r3-c1');
+  if(node.row===5) return getRouteNode('r4-c1');
+  return null;
+}
+
 function enemyRoster(level){
   const rosterLevel=Math.max(1,Math.min(17,Math.floor(level)));
   return ENEMY_ROSTERS[rosterLevel].slice();
@@ -321,6 +331,7 @@ function startLevel(level){
   if(node&&node.checkpoint){
     run.checkpoint={level:node.level,nodeId:node.id,row:node.row,col:node.col};
   }
+  const revisitingCompleted=node?.status==='completed';
   const units=[];
   run.chosen.forEach((t,i)=>{
     const sp=PLAYER_SPAWNS[i];
@@ -329,7 +340,7 @@ function startLevel(level){
   const roster=enemyRoster(level);
   const enemies=[];
   const enemySlots=[...currentWorld.enemySpawns, ...currentWorld.enemyExtra];
-  roster.forEach((t,i)=>{
+  if(!revisitingCompleted) roster.forEach((t,i)=>{
     const cr=enemySlots[i%enemySlots.length];
     const sp=offsetToAxial(cr[0],cr[1]);
     const e=makeUnit(t,'enemy',sp);
@@ -345,8 +356,8 @@ function startLevel(level){
     fireHexes:new Set(),
     coinDrops:new Map(),
     doors:[],
-    doorsUnlocked:false,
-    levelCleared:false,
+    doorsUnlocked:revisitingCompleted,
+    levelCleared:revisitingCompleted,
     flashes:[], floaters:[],
   };
   selectedUnit=null; hoveredUnit=null; clearPreview();
@@ -358,8 +369,15 @@ function startLevel(level){
 }
 
 function setupDoors(){
-  const choices=typeof availableRouteNodes==='function'?availableRouteNodes(getRouteNode(run.routeCurrent)):[];
+  const current=getRouteNode(run.routeCurrent);
+  if(current&&current.status==='closed') current.status='open';
+  const choices=typeof availableRouteNodes==='function'?availableRouteNodes(current):[];
   game.doors=[];
+  const parent=getParentRouteNode(current);
+  if(parent){
+    const sp=offsetToAxial(4,9);
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:parent.id,direction:'back',kind:'back'});
+  }
   const cols=choices.map((node,i)=>{
     if(node.row===run.route.nodes[node.row]?.[node.col]?.row) {
       if(node.kind==='left') return 2;
@@ -370,11 +388,11 @@ function setupDoors(){
   });
   choices.forEach((node,i)=>{
     const sp=offsetToAxial(cols[i],0);
-    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:node.id,direction:node.kind==='left'?'left':node.kind==='right'?'right':'straight'});
+    if(inMap(sp.q,sp.r)&&game.levelCleared) game.doors.push({hex:sp,nodeId:node.id,direction:node.kind==='left'?'left':node.kind==='right'?'right':'straight',kind:'forward'});
   });
-  if(choices.length===0){
+  if(choices.length===0&&game.levelCleared){
     const sp=offsetToAxial(4,0);
-    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:null,direction:'exit'});
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:null,direction:'exit',kind:'exit'});
   }
 }
 

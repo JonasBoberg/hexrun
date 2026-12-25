@@ -27,7 +27,7 @@ function afterPlayerAction(){
     renderUnitCards(); renderHud();
     return;
   }
-  if(game.doorsUnlocked){
+  if(game.doorsUnlocked||game.doors?.some(d=>d.kind==='back')){
     for(const unit of alivePlayers()){
       const door=game.doors.find(d=>d.hex.q===unit.hex.q&&d.hex.r===unit.hex.r);
       if(door){ enterDoor(door); return; }
@@ -192,6 +192,10 @@ function winLevel(message="All enemies defeated — level cleared!"){
   game.turn='player';
   game.turnActionsUsed=0;
   for(const unit of game.units) unit.usedActions=new Set();
+  const current=getRouteNode(run.routeCurrent);
+  if(current) current.status='completed';
+  for(const node of (typeof availableRouteNodes==='function'?availableRouteNodes(current):[])) node.status='open';
+  setupDoors();
   run.depth=Math.max(run.depth,game.level);
   pushLog("p",message);
   clearPreview();
@@ -200,7 +204,13 @@ function winLevel(message="All enemies defeated — level cleared!"){
 }
 
 function enterDoor(door){
-  if(!game||!game.levelCleared||!game.doorsUnlocked||busy) return;
+  if(!game||busy) return;
+  if(door.kind==='back'){
+    busy=true;
+    chooseRouteNode(getRouteNode(door.nodeId));
+    return;
+  }
+  if(!game.levelCleared||!game.doorsUnlocked) return;
   busy=true;
   if(!door.nodeId){
     setScreen('gameOverScreen');

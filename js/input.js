@@ -153,6 +153,9 @@ document.getElementById('restartBtn').onclick=()=>{ if(confirm('Abandon this run
 document.getElementById('shopBtn').onclick=openShop;
 document.getElementById('shopClose').onclick=closeShop;
 document.getElementById('shopModal').addEventListener('click',e=>{ if(e.target.id==='shopModal') closeShop(); });
+document.getElementById('mapBtn').onclick=openRouteMap;
+document.getElementById('routeMapClose').onclick=closeRouteMap;
+document.getElementById('routeMapModal').addEventListener('click',e=>{ if(e.target.id==='routeMapModal') closeRouteMap(); });
 function openHelp(){
   helpOpener=document.activeElement;
   document.getElementById('howModal').classList.add('active');
@@ -178,6 +181,7 @@ document.addEventListener('keydown',e=>{
     const modal=document.getElementById('howModal');
     if(modal.classList.contains('active')) closeHelp();
     else if(document.getElementById('shopModal').classList.contains('active')) closeShop();
+    else if(document.getElementById('routeMapModal').classList.contains('active')) closeRouteMap();
     else if(game){ selectedUnit=null; renderUnitCards(); }
     return;
   }

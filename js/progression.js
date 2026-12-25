@@ -97,6 +97,37 @@ function closeShop(){
   document.getElementById('shopBtn')?.focus();
 }
 
+function openRouteMap(){
+  if(!run) return;
+  renderRouteOverview();
+  document.getElementById('routeMapModal').classList.add('active');
+  document.getElementById('routeMapClose').focus();
+}
+
+function closeRouteMap(){
+  document.getElementById('routeMapModal').classList.remove('active');
+  document.getElementById('mapBtn')?.focus();
+}
+
+function renderRouteOverview(){
+  const grid=document.getElementById('routeMapGrid');
+  grid.innerHTML='';
+  for(let row=run.route.nodes.length-1;row>=0;row--){
+    const rowEl=document.createElement('div');
+    rowEl.className='routeOverviewRow';
+    for(let col=0;col<3;col++){
+      const node=run.route.nodes[row][col];
+      const el=document.createElement('div');
+      if(!node){ el.className='routeOverviewNode empty'; rowEl.appendChild(el); continue; }
+      const isCurrent=node.id===run.routeCurrent;
+      el.className='routeOverviewNode '+(isCurrent?'current':node.status)+(node.checkpoint?' checkpoint':'');
+      el.innerHTML='<span>'+((node.checkpoint?'◆':'●'))+'</span><b>'+node.level+'</b><small>'+((isCurrent?'You are here':node.status==='completed'?'Completed':node.status==='open'?'Open':'Closed'))+'</small>';
+      rowEl.appendChild(el);
+    }
+    grid.appendChild(rowEl);
+  }
+}
+
 function syncLiveUnitsFromRun(){
   if(!game) return;
   game.units.forEach((u,i)=>{
@@ -120,7 +151,10 @@ function syncLiveUnitsFromRun(){
 }
 
 function chooseRouteNode(node){
+  const previous=getRouteNode(run.routeCurrent);
+  if(previous&&previous.status==='current') previous.status='open';
   run.routeCurrent=node.id;
+  if(node.status==='closed') node.status='open';
   run.level=node.level;
   setScreen('gameScreen');
   startLevel(node.level);

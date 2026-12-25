@@ -218,7 +218,7 @@ function render(){
     ctx.fillStyle=unlocked?'#193d2b':'#20222d'; ctx.fill();
     ctx.fillStyle='#fff'; ctx.font='bold '+Math.max(8,Math.round(HEX_SIZE*.18))+'px ui-sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(door.direction==='left'?'←':door.direction==='right'?'→':door.direction==='exit'?'EXIT':'↑',x,y-HEX_SIZE*.66);
+    ctx.fillText(door.kind==='back'?'↓':door.direction==='left'?'←':door.direction==='right'?'→':door.direction==='exit'?'EXIT':'↑',x,y-HEX_SIZE*.66);
     ctx.restore();
   }
 
