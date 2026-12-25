@@ -55,6 +55,8 @@ function mageCast(unit){
   if(isWater(b.q,b.r)&&!canStandOnWater(unit)) return;
   slideUnitTo(unit, b, ANIM_MOVE);
   slideUnitTo(ally, a, ANIM_MOVE);
+  collectCoinDropsAt(unit.hex);
+  collectCoinDropsAt(ally.hex);
   if(unit.swapHeal){ healUnit(unit,1); healUnit(ally,1); }
   pushLog("p", "Magician swaps with "+ally.type+".");
 }
@@ -65,6 +67,7 @@ function assassinCast(unit, target){
   const from={...unit.hex};
   unit.hex={...strike.landing};
   startMoveAnim(unit,from,unit.hex,ANIM_MOVE);
+  collectCoinDropsAt(unit.hex);
   triggerFireDamage(unit);
   addFlash(strike.enemy.hex.q,strike.enemy.hex.r,unit.color,0.4);
   pushLog("p","Assassin strikes through "+ENEMY_DEFS[strike.enemy.type].name+".");
@@ -148,9 +151,10 @@ function dealDamage(attacker, target, amt){
     if(target.owner==='enemy' && attacker.owner==='player'){
       run.kills++;
       const bounty=5+(run.level>=5?3:run.level>=3?2:1);
-      run.coins+=bounty;
-      addFloater(target.hex.q,target.hex.r,"+"+bounty+" coin"+(bounty===1?'':'s'),"#ffd166");
-      pushLog("p","Enemy defeated — gained "+bounty+" coin"+(bounty===1?'':'s')+".");
+      const coinKey=key(target.hex);
+      game.coinDrops.set(coinKey,(game.coinDrops.get(coinKey)||0)+bounty);
+      addFloater(target.hex.q,target.hex.r,"coin dropped","#ffd166");
+      pushLog("p","Enemy defeated — "+bounty+" coin"+(bounty===1?'':'s')+" dropped.");
     }
     addFloater(target.hex.q,target.hex.r,"DOWN","#ff6b6b");
     pushLog("e", target.type+" is down.");

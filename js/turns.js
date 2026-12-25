@@ -15,6 +15,12 @@ function afterPlayerAction(){
   // carry hp to run state
   for(const u of game.units){ if(u.runRef){u.runRef.hp=u.hp; u.runRef.wasDead=u.dead;} }
   renderUnitCards(); renderHud();
+  if(game.doorsUnlocked){
+    for(const unit of alivePlayers()){
+      const door=game.doors.find(d=>d.hex.q===unit.hex.q&&d.hex.r===unit.hex.r);
+      if(door){ enterDoor(door); return; }
+    }
+  }
   if(checkLevelEnd()) return;             // win/lose -> busy stays true
   if(actionsRemaining()===0){ busy=false; endPlayerTurn(); return; }
   busy=false;                             // turn continues -> re-enable input
@@ -29,6 +35,7 @@ async function performMove(unit, hex){
   busy=true;
   const from={...unit.hex};
   unit.hex={...hex};
+  collectCoinDropsAt(unit.hex);
   triggerFireDamage(unit);
   if(unit.firstMoveBonus && !unit.firstMoveUsed) unit.firstMoveUsed=true;
   consumeAction(unit,'walk');
@@ -67,6 +74,7 @@ async function performRetreat(unit){
   }
   const from={...unit.hex};
   unit.hex=target;
+  collectCoinDropsAt(unit.hex);
   consumeAction(unit,'retreat');
   startMoveAnim(unit, from, target);
   pushLog("p", unit.type+" retreats to spawn.");
@@ -156,7 +164,7 @@ function bfsPath(start, goal, unit){
 function checkLevelEnd(){
   if(game.over) return true;
   if(aliveEnemies().length===0){
-    winLevel("All enemies defeated — level cleared!"); return true;
+    winLevel("All enemies defeated — the doors are unlocked."); return true;
   }
   // lose: no alive players
   if(alivePlayers().length===0){ loseRun(); return true; }
@@ -164,10 +172,30 @@ function checkLevelEnd(){
 }
 
 function winLevel(message="All enemies defeated — level cleared!"){
-  game.over=true; busy=true;
+  if(game.levelCleared) return;
+  game.levelCleared=true;
+  game.doorsUnlocked=true;
+  busy=false;
   run.depth=Math.max(run.depth,game.level);
   pushLog("p",message);
-  setTimeout(()=>showRouteAndShop(), 500);
+  clearPreview();
+  renderHud(); renderUnitCards();
+  selectedUnit=null;
+}
+
+function enterDoor(door){
+  if(!game||!game.levelCleared||!game.doorsUnlocked||busy) return;
+  busy=true;
+  if(!door.nodeId){
+    setScreen('gameOverScreen');
+    document.getElementById('goTitle').textContent='Run Complete';
+    document.getElementById('goText').innerHTML='You reached the final exit with <b>'+run.coins+'</b> coins.'
+      +' Squad: '+run.chosen.join(' + ')
+      +' · Enemies defeated: '+run.kills;
+    game.over=true;
+    return;
+  }
+  chooseRouteNode(getRouteNode(door.nodeId));
 }
 function loseRun(){
   game.over=true; busy=true;

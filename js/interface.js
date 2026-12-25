@@ -17,6 +17,8 @@ function renderHud(){
   document.getElementById('runTurns').textContent=run.turns;
   document.getElementById('runKills').textContent=run.kills;
   document.getElementById('runCoins').textContent=run.coins;
+  const objective=document.querySelector('.objectivePill b');
+  if(objective) objective.textContent=game.levelCleared?'Walk to a door':'Defeat every enemy';
   const tp=document.getElementById('turnPill');
   tp.textContent = game.turn==='player'?'Your turn':'Enemy turn…';
   tp.className = 'pill '+(game.turn==='player'?'turnPlayer':'turnEnemy');

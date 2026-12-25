@@ -192,6 +192,36 @@ function render(){
     }
   }
 
+  // coin drops and route doors
+  if(game.coinDrops){
+    for(const [k,amount] of game.coinDrops){
+      const h=MAP.get(k); if(!h) continue;
+      const {x,y}=hexCenter(h);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x,y-HEX_SIZE*.12,Math.max(7,HEX_SIZE*.23),0,Math.PI*2);
+      ctx.fillStyle='#ffd166'; ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle='#fff1a6'; ctx.stroke();
+      ctx.fillStyle='#5b4510'; ctx.font='bold '+Math.max(8,Math.round(HEX_SIZE*.24))+'px ui-sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(amount>1?'×'+amount:'¢',x,y-HEX_SIZE*.12);
+      ctx.restore();
+    }
+  }
+  for(const door of game.doors||[]){
+    const h=door.hex; const {x,y}=hexCenter(h);
+    const unlocked=game.doorsUnlocked;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x-HEX_SIZE*.34,y-HEX_SIZE*.48,HEX_SIZE*.68,HEX_SIZE*.96);
+    ctx.fillStyle=unlocked?'#60d394':'#6e7180'; ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle=unlocked?'#baffd8':'#353849'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x+HEX_SIZE*.18,y,2.2,0,Math.PI*2);
+    ctx.fillStyle=unlocked?'#193d2b':'#20222d'; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold '+Math.max(8,Math.round(HEX_SIZE*.18))+'px ui-sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(door.direction==='left'?'←':door.direction==='right'?'→':door.direction==='exit'?'EXIT':'↑',x,y-HEX_SIZE*.66);
+    ctx.restore();
+  }
+
   // highlights
   const showFor = selectedUnit || hoveredUnit;
   if(showFor && showFor.owner==='player' && !showFor.dead && game.turn==='player' && !busy && game.turnActionsUsed<2){

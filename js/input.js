@@ -150,6 +150,9 @@ document.getElementById('endTurnBtn').onclick=()=>{ if(!busy) endPlayerTurn(); }
 document.getElementById('waitBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'wait')&&game.turnActionsUsed<2&&!busy) performWait(selectedUnit); };
 document.getElementById('retreatBtn').onclick=()=>{ if(selectedUnit&&!selectedUnit.dead&&canUseAction(selectedUnit,'retreat')&&game.turnActionsUsed<2&&!busy) performRetreat(selectedUnit); };
 document.getElementById('restartBtn').onclick=()=>{ if(confirm('Abandon this run and return to menu?')){ setScreen('menuScreen'); } };
+document.getElementById('shopBtn').onclick=openShop;
+document.getElementById('shopClose').onclick=closeShop;
+document.getElementById('shopModal').addEventListener('click',e=>{ if(e.target.id==='shopModal') closeShop(); });
 function openHelp(){
   helpOpener=document.activeElement;
   document.getElementById('howModal').classList.add('active');
@@ -174,6 +177,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     const modal=document.getElementById('howModal');
     if(modal.classList.contains('active')) closeHelp();
+    else if(document.getElementById('shopModal').classList.contains('active')) closeShop();
     else if(game){ selectedUnit=null; renderUnitCards(); }
     return;
   }

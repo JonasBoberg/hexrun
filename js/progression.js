@@ -55,72 +55,67 @@ function availableRouteNodes(node){
   return [];
 }
 
-function showRouteAndShop(){
-  const current=getRouteNode(run.routeCurrent);
-  if(current){ current.status='completed'; }
-  const choices=availableRouteNodes(current);
-  for(const node of choices) node.status='open';
-
-  setScreen('upgradeScreen');
-  document.getElementById('upTitle').textContent=current&&current.row===5?'Road cleared — victory!':'Level '+game.level+' cleared!';
-  const subtitle=document.getElementById('upSubtitle');
-  subtitle.innerHTML=current&&current.row===5
-    ? 'Coins: <b>'+run.coins+'</b>. Every enemy on the final level was defeated.'
-    : 'Coins: <b id="coinCount">'+run.coins+'</b>. Buy upgrades, then choose an open road.';
-  const grid=document.getElementById('upGrid'); grid.innerHTML='';
+function renderShop(){
+  if(!run) return;
+  document.getElementById('shopCoins').textContent=run.coins;
+  const grid=document.getElementById('shopGrid');
+  grid.innerHTML='';
   const eligible=UPGRADES.filter(u=>
     (!u.type||run.chosen.includes(u.type))&&
     (!u.once||!run.upgradesTaken.includes(u.id))
   );
   for(const up of eligible){
-    if(up.tier==='silver'&&run.coins<18&&run.upgradesTaken.includes(up.id)) continue;
     const cost=upgradeCost(up);
-    const tier=upgradeTier(up);
-    const el=document.createElement('button'); el.type='button';
-    el.className='upCard '+tier;
+    const el=document.createElement('button');
+    el.type='button';
+    el.className='upCard '+upgradeTier(up);
     el.disabled=run.coins<cost;
-    el.setAttribute('aria-label',up.name+'. '+up.desc);
-    el.innerHTML='<div class="tierBadge">'+tier+' tier · '+cost+' coins</div><div class="icon">'+up.icon+'</div><div class="tt">'+up.name+'</div><div class="dd">'+up.desc+'</div>';
+    el.setAttribute('aria-label',up.name+'. '+up.desc+'. '+cost+' coins.');
+    el.innerHTML='<div class="tierBadge">'+cost+' coins</div><div class="icon">'+up.icon+'</div><div class="tt">'+up.name+'</div><div class="dd">'+up.desc+'</div>';
     el.onclick=()=>{
       if(run.coins<cost||run.upgradesTaken.includes(up.id)) return;
       run.coins-=cost;
       up.apply(run);
       run.upgradesTaken.push(up.id);
-      showRouteAndShop();
+      syncLiveUnitsFromRun();
+      renderShop();
+      renderHud();
     };
     grid.appendChild(el);
   }
-  renderRouteChoices(choices);
 }
 
-function renderRouteChoices(choices){
-  const route=document.getElementById('routeGrid');
-  route.innerHTML='';
-  if(choices.length===0){
-    const done=document.createElement('button');
-    done.type='button'; done.className='primary';
-    done.textContent='New Run';
-    done.onclick=()=>{ setScreen('menuScreen'); chosen=[]; renderUnitPicker(); };
-    route.appendChild(done);
-  }
-  for(let row=0;row<run.route.nodes.length;row++){
-    const rowEl=document.createElement('div');
-    rowEl.className='routeRow';
-    for(let col=0;col<3;col++){
-      const node=run.route.nodes[row][col];
-      const el=document.createElement('div');
-      if(!node){ el.className='routeNode empty'; rowEl.appendChild(el); continue; }
-      el.className='routeNode '+node.status+(node.checkpoint?' checkpoint':'');
-      el.innerHTML='<span>'+((node.checkpoint?'◆':'●'))+'</span><b>'+node.level+'</b><small>'+((node.checkpoint?'Checkpoint':node.kind))+'</small>';
-      if(node.status==='open'){
-        el.className+=' selectable';
-        el.tabIndex=0; el.setAttribute('role','button');
-        el.onclick=()=>chooseRouteNode(node);
-        el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); chooseRouteNode(node); } };
-      }
-      rowEl.appendChild(el);
-    }
-    route.appendChild(rowEl);
+function openShop(){
+  if(!run) return;
+  renderShop();
+  document.getElementById('shopModal').classList.add('active');
+  document.getElementById('shopClose').focus();
+}
+
+function closeShop(){
+  document.getElementById('shopModal').classList.remove('active');
+  document.getElementById('shopBtn')?.focus();
+}
+
+function syncLiveUnitsFromRun(){
+  if(!game) return;
+  game.units.forEach((u,i)=>{
+    if(u.dead) return;
+    const d=UNIT_DEFS[u.type];
+    const b=run.buffs[u.type];
+    const maxHp=d.hp+(b.hpBonus||0)+run.global.hpAllBonus;
+    const hpGain=Math.max(0,maxHp-u.maxHp);
+    u.maxHp=maxHp;
+    u.hp=Math.min(u.maxHp,Math.max(u.hp+hpGain,u.runRef?u.runRef.hp:u.hp));
+    u.speed=d.speed+(b.speedBonus||0);
+    u.attack=(d.attack||0)+(b.attack||0);
+    u.range=(d.range||0)+(b.range||0);
+    u.heal=(d.heal||0)+(b.healBonus||0);
+    u.knockback=(d.knockback||0)+(b.knockback||0);
+    u.shield=run.global.shieldStart?Math.max(u.shield,1):u.shield;
+  });
+  if(game.units[0]?.runRef){
+    game.units.forEach(u=>{ if(u.runRef){u.runRef.maxHp=u.maxHp;u.runRef.hp=u.hp;} });
   }
 }
 

@@ -147,7 +147,11 @@ function buildMap(level=1){
 function terrainAt(q,r){ const h=MAP.get(key({q,r})); return h?h.terrain:null; }
 function isObstacle(q,r){
   const terrain=terrainAt(q,r);
-  return terrain==='mountain'||terrain===null;
+  if(terrain==='mountain'||terrain===null) return true;
+  if(game&&game.doors&&!game.doorsUnlocked){
+    return game.doors.some(d=>d.hex.q===q&&d.hex.r===r);
+  }
+  return false;
 }
 function isWater(q,r){ return terrainAt(q,r)==='water'; }
 function inMap(q,r){ return MAP.has(key({q,r})); }
@@ -339,13 +343,52 @@ function startLevel(level){
     turnActionsUsed:0, turnNumber:1,
     turn:'player', log:[], over:false,
     fireHexes:new Set(),
+    coinDrops:new Map(),
+    doors:[],
+    doorsUnlocked:false,
+    levelCleared:false,
     flashes:[], floaters:[],
   };
   selectedUnit=null; hoveredUnit=null; clearPreview();
+  setupDoors();
   // start-of-turn regen for player handled in beginPlayerTurn
   beginPlayerTurn(true);
   pushLog("p", "Level "+level+" begins in "+currentWorld.name+" — "+enemies.length+" enemy unit(s).");
   renderHud(); renderUnitCards(); fitCanvas();
+}
+
+function setupDoors(){
+  const choices=typeof availableRouteNodes==='function'?availableRouteNodes(getRouteNode(run.routeCurrent)):[];
+  game.doors=[];
+  const cols=choices.map((node,i)=>{
+    if(node.row===run.route.nodes[node.row]?.[node.col]?.row) {
+      if(node.kind==='left') return 2;
+      if(node.kind==='right') return 6;
+      if(node.kind==='checkpoint') return 4;
+    }
+    return choices.length===1?4:(i===0?2:i===choices.length-1?6:4);
+  });
+  choices.forEach((node,i)=>{
+    const sp=offsetToAxial(cols[i],0);
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:node.id,direction:node.kind==='left'?'left':node.kind==='right'?'right':'straight'});
+  });
+  if(choices.length===0){
+    const sp=offsetToAxial(4,0);
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:null,direction:'exit'});
+  }
+}
+
+function collectCoinDropsAt(hex){
+  if(!game) return 0;
+  const k=key(hex);
+  const amount=game.coinDrops.get(k);
+  if(!amount) return 0;
+  game.coinDrops.delete(k);
+  run.coins+=amount;
+  addFloater(hex.q,hex.r,'+'+amount+' coin'+(amount===1?'':'s'),'#ffd166');
+  pushLog('p','Collected '+amount+' coin'+(amount===1?'':'s')+'.');
+  renderHud();
+  return amount; fitCanvas();
 }
 
 // ================= HELPERS =================
