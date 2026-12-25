@@ -155,10 +155,6 @@ function bfsPath(start, goal, unit){
 
 function checkLevelEnd(){
   if(game.over) return true;
-  // win: any player standing on an enemy spawn (green) hex
-  if(alivePlayers().some(u=>game.enemySpawns.some(s=>u.hex.q===s.q&&u.hex.r===s.r))){
-    winLevel(); return true;
-  }
   if(aliveEnemies().length===0){
     winLevel("All enemies defeated — level cleared!"); return true;
   }
@@ -167,14 +163,23 @@ function checkLevelEnd(){
   return false;
 }
 
-function winLevel(message="You reached the enemy spawn — level cleared!"){
+function winLevel(message="All enemies defeated — level cleared!"){
   game.over=true; busy=true;
   run.depth=Math.max(run.depth,game.level);
   pushLog("p",message);
-  setTimeout(()=>showUpgrades(), 500);
+  setTimeout(()=>showRouteAndShop(), 500);
 }
 function loseRun(){
   game.over=true; busy=true;
-  pushLog("e","Both units down. Run ends at level "+game.level+".");
-  setTimeout(()=>showGameOver(), 500);
+  const cp=run.checkpoint;
+  pushLog("e","Squad defeated. Returning to checkpoint level "+cp.level+".");
+  setTimeout(()=>{
+    run.routeCurrent=cp.nodeId;
+    for(const u of run.units){
+      u.wasDead=false;
+      u.hp=u.maxHp;
+    }
+    setScreen('gameScreen');
+    startLevel(cp.level);
+  },700);
 }

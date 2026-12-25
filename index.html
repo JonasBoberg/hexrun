@@ -12,7 +12,7 @@
 <section id="menuScreen" class="screen active">
   <div class="eyebrow center">A TACTICAL ROGUELITE</div>
   <div class="title">HEXRUN</div>
-  <div class="tagline">Build a two-unit squad. Outmaneuver the swarm. Escape through the enemy line.</div>
+  <div class="tagline">Build a two-unit squad. Clear branching road levels and keep every upgrade.</div>
   <div class="pickHint" id="pickHint">Choose <b>two</b> units for the entire run.</div>
   <div class="unitGrid" id="unitGrid"></div>
   <div class="menuActions">
@@ -32,17 +32,18 @@
       <span class="pill">Run depth <b id="depth">0</b></span>
       <span class="pill">Turns <b id="runTurns">0</b></span>
       <span class="pill">Kills <b id="runKills">0</b></span>
+      <span class="pill">Coins <b id="runCoins">0</b></span>
     </div>
     <div class="grp">
       <span class="pill" id="turnPill">Your turn</span>
       <span class="pill">Actions left <b id="actionsLeft">2</b></span>
-      <span class="pill objectivePill">Goal <b>Top green hex</b></span>
+      <span class="pill objectivePill">Goal <b>Defeat every enemy</b></span>
     </div>
     <div id="lastEvent" class="lastEvent"></div>
   </div>
   <div class="gameMain">
     <div class="boardWrap">
-      <canvas id="board" aria-label="Vertical hex battlefield. Your blue spawns are at the bottom; reach the green goal hexes at the top."></canvas>
+      <canvas id="board" aria-label="Hex battlefield. Defeat every enemy; blue marks your spawn and green marks enemy spawn."></canvas>
     </div>
     <div class="side">
       <div class="sideScroll">
@@ -78,8 +79,10 @@
 <!-- ================= UPGRADE ================= -->
 <section id="upgradeScreen" class="screen">
   <h2 class="center" id="upTitle">Level cleared!</h2>
-  <p class="center muted">Choose one upgrade. It lasts for the rest of the run.</p>
+  <p class="center muted" id="upSubtitle">Buy upgrades, then choose an open road.</p>
   <div class="upGrid" id="upGrid"></div>
+  <h3 class="center routeTitle">Choose the next level</h3>
+  <div class="routeGrid" id="routeGrid"></div>
 </section>
 
 <!-- ================= GAME OVER ================= -->
@@ -95,7 +98,7 @@
     <button class="close" id="howClose" aria-label="Close help">✕</button>
     <h3 id="howTitle">How to play</h3>
     <ul>
-      <li><b>Goal:</b> move one of your units onto a <b>green enemy-spawn hex</b> (top edge) or defeat all enemies to clear the level. You don't have to kill every enemy if you reach the goal — racing past with a fast unit is valid.</li>
+      <li><b>Goal:</b> defeat every enemy in the level. Reaching a spawn hex does not win.</li>
       <li><b>Each turn = 2 actions.</b> A single unit may take <i>both</i> actions in a turn (e.g. <b>Move + Ability</b>), it just can't repeat the same action type. You can also split the two actions across your units. Actions: <b>Walk</b>, <b>Ability</b>, <b>Wait</b>, <b>Retreat</b> (teleport back to spawn).</li>
       <li><b>Walk:</b> move up to the unit's speed in hexes (blue highlights).</li>
       <li><b>Runner:</b> walks in straight lines along the six 1, 3, 5, 7, 9, and 11 o’clock directions, up to its speed.</li>
@@ -106,12 +109,14 @@
       <li><b>Fox:</b> ignites one empty land hex within 3 hexes. Fire remains walkable and deals 2 damage whenever a unit or enemy enters it.</li>
       <li><b>Ability:</b> red outlines show valid targets. Some abilities are self-cast (click your own unit) and hit everything in orange.</li>
       <li><b>Hover</b> a unit to preview its ranges; <b>click</b> to select; <b>click a highlight</b> to act. If a hex supports both walking and an ability, choose from the nearby picker; press <span class="kbd">W</span> to walk, <span class="kbd">A</span> to use the ability, or <span class="kbd">Esc</span> to cancel.</li>
-      <li><b>Lose</b> a level when both your units die. Dead units return next level. Surviving units keep their HP between levels — manage it.</li>
-      <li><b>Upgrades</b> after each level make you stronger as enemy numbers and types increase. Enemy stats do not automatically scale with level.</li>
+      <li><b>Lose</b> a level when both your units die. You return to the most recent checkpoint; all coins, upgrades, and purchased bonuses remain.</li>
+      <li><b>Coins:</b> every defeated enemy gives coins. Spend them in the shop after a level instead of accepting a random upgrade.</li>
+      <li><b>Road system:</b> clear a level to open forward roads, with branches to the left or right at some intersections. Branches can lead to tougher encounters.</li>
+      <li><b>Checkpoints:</b> diamond-marked levels save your progress. You may retry after death while keeping your upgrades.</li>
       <li><b>Land</b> is walkable. <b>Mountains</b> block movement and attacks; <b>water</b> blocks movement and attacks across it. Only the Water Guardian can walk onto and across water, and attacks can still hit a unit on water from land if no water lies between. Standing on water empowers his attack. The Magician can still swap across mountains.</li>
       <li><b>World:</b> every level uses the Verdant Wilds map.</li>
       <li><b>Level 9:</b> face one powerful Snake alone.</li>
-      <li><b>Green</b> = enemy spawn and goal at the top, <b>Blue</b> = your spawn at the bottom. Terrain layouts change each level.</li>
+      <li><b>Green</b> = enemy spawn, <b>Blue</b> = your spawn. Terrain layouts change each level.</li>
       <li><b>Hover an enemy</b> (on the board or in the Enemies panel) to see its stats and the red <b>threat range</b> it can attack from. Moves and attacks animate — watch the floating damage numbers.</li>
       <li><b>New enemies:</b> Hounds are fast and Bob attack from range. They appear in later levels.</li>
       <li><b>Keyboard:</b> <span class="kbd">1</span>/<span class="kbd">2</span> select a squad member, <span class="kbd">Space</span> end your turn, <span class="kbd">W</span> wait, <span class="kbd">R</span> retreat, <span class="kbd">H</span> open help, <span class="kbd">Esc</span> close or deselect.</li>

@@ -99,6 +99,22 @@
   .upCard.bronze .tierBadge{color:#e0ad74; background:rgba(205,145,82,.1)}
   .upCard.silver{border-color:rgba(174,199,255,.7)}
   .upCard.silver .tierBadge{color:#c4d5ff; background:rgba(174,199,255,.1)}
+  .upCard:disabled{opacity:.45; cursor:not-allowed; filter:saturate(.6)}
+  .upCard:disabled:hover{transform:none; border-color:var(--line); box-shadow:none}
+  .routeTitle{margin:28px 0 10px}
+  .routeGrid{max-width:520px; margin:0 auto; display:flex; flex-direction:column-reverse; gap:8px}
+  .routeRow{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .routeNode{min-height:62px; border:1px solid var(--line); border-radius:10px; background:var(--panel); display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted)}
+  .routeNode span{font-size:.7rem}
+  .routeNode b{font-size:1.1rem; color:var(--text)}
+  .routeNode small{font-size:.65rem}
+  .routeNode.checkpoint{border-color:rgba(255,209,102,.55)}
+  .routeNode.checkpoint span{color:#ffd166}
+  .routeNode.completed{background:rgba(126,231,135,.12); border-color:rgba(126,231,135,.5)}
+  .routeNode.open{border-color:rgba(90,209,197,.75)}
+  .routeNode.selectable{cursor:pointer; background:rgba(90,209,197,.12)}
+  .routeNode.selectable:hover,.routeNode.selectable:focus-visible{transform:translateY(-2px); border-color:var(--acc); outline:none}
+  .routeNode.empty{visibility:hidden}
 
   /* ---------- Game over ---------- */
   #gameOverScreen{padding-top:clamp(40px,10vh,90px); text-align:center}

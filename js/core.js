@@ -191,7 +191,10 @@ function freshRun(chosen){
   return {
     chosen,                            // ['Ranger','Medic']
     level:1, depth:0,
-    turns:0, kills:0,
+    turns:0, kills:0, coins:0,
+    routeCurrent:'r0-c1',
+    checkpoint:{level:1,nodeId:'r0-c1',row:0,col:1},
+    route:buildRoute(),
     units: chosen.map(t=>({type:t, hp:UNIT_DEFS[t].hp, maxHp:UNIT_DEFS[t].hp, wasDead:false})),
     global:{ hpAllBonus:0, fullHealStart:false, shieldStart:false, regenPerTurn:0, lifesteal:false, enemySpeedMalus:0, enemyAttackMalus:0, repeatActionsFirstTurns:false },
     buffs:{
@@ -207,6 +210,27 @@ function freshRun(chosen){
     },
     upgradesTaken:[],
   };
+}
+
+function buildRoute(){
+  const nodes=[];
+  const layout=[
+    [null,{level:1,checkpoint:true,kind:'checkpoint'},null],
+    [null,{level:2,checkpoint:false,kind:'road'},null],
+    [{level:3,checkpoint:false,kind:'left'}, {level:3,checkpoint:true,kind:'checkpoint'}, {level:4,checkpoint:false,kind:'right'}],
+    [null,{level:4,checkpoint:false,kind:'road'},null],
+    [{level:5,checkpoint:false,kind:'left'}, {level:5,checkpoint:true,kind:'checkpoint'}, {level:6,checkpoint:false,kind:'right'}],
+    [null,{level:6,checkpoint:false,kind:'checkpoint'},null],
+  ];
+  for(let row=0;row<layout.length;row++){
+    nodes[row]=[];
+    for(let col=0;col<3;col++){
+      const def=layout[row][col];
+      if(!def) continue;
+      nodes[row][col]={id:'r'+row+'-c'+col,row,col,...def,status:row===0?'current':'closed'};
+    }
+  }
+  return {nodes};
 }
 
 // live game state
@@ -272,6 +296,16 @@ const ENEMY_ROSTERS = {
   17:['archer','archer','snake','snake','archer','archer','snake','snake'],
 };
 
+function getRouteNode(id){
+  if(!run||!run.route) return null;
+  for(const row of run.route.nodes){
+    for(const node of row){
+      if(node&&node.id===id) return node;
+    }
+  }
+  return null;
+}
+
 function enemyRoster(level){
   const rosterLevel=Math.max(1,Math.min(17,Math.floor(level)));
   return ENEMY_ROSTERS[rosterLevel].slice();
@@ -279,6 +313,10 @@ function enemyRoster(level){
 
 function startLevel(level){
   buildMap(level);
+  const node=getRouteNode(run.routeCurrent);
+  if(node&&node.checkpoint){
+    run.checkpoint={level:node.level,nodeId:node.id,row:node.row,col:node.col};
+  }
   const units=[];
   run.chosen.forEach((t,i)=>{
     const sp=PLAYER_SPAWNS[i];

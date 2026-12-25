@@ -145,7 +145,13 @@ function dealDamage(attacker, target, amt){
   if(target.hp<=0){
     target.hp=0; target.dead=true;
     defeated=true;
-    if(target.owner==='enemy' && attacker.owner==='player') run.kills++;
+    if(target.owner==='enemy' && attacker.owner==='player'){
+      run.kills++;
+      const bounty=5+(run.level>=5?3:run.level>=3?2:1);
+      run.coins+=bounty;
+      addFloater(target.hex.q,target.hex.r,"+"+bounty+" coin"+(bounty===1?'':'s'),"#ffd166");
+      pushLog("p","Enemy defeated — gained "+bounty+" coin"+(bounty===1?'':'s')+".");
+    }
     addFloater(target.hex.q,target.hex.r,"DOWN","#ff6b6b");
     pushLog("e", target.type+" is down.");
     if(target.runRef){ target.runRef.wasDead=true; }

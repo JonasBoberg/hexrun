@@ -182,7 +182,7 @@ function render(){
     ctx.strokeStyle="rgba(120,150,220,.3)";
     ctx.stroke();
 
-    // spawn markers: blue dot = home spawn, green dot = enemy spawn (win target)
+    // spawn markers: blue dot = home spawn, green dot = enemy spawn
     if(h.type==='pspawn'){
       hexPath(x,y,HEX_SIZE*0.97); ctx.fillStyle="rgba(90,209,197,.14)"; ctx.fill();
       ctx.fillStyle="#5ad1c5"; ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill();

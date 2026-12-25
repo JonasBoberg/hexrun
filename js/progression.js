@@ -41,38 +41,94 @@ const UPGRADES = [
 
 function upgradeTier(upgrade){ return upgrade.tier||'bronze'; }
 
-function offerUpgrades(){
-  const tier=game.level%3===0?'silver':'bronze';
+function upgradeCost(upgrade){
+  return upgradeTier(upgrade)==='silver'?18:12;
+}
+
+function availableRouteNodes(node){
+  if(!node) return [];
+  if(node.row===0) return [getRouteNode('r1-c1')].filter(Boolean);
+  if(node.row===1) return [getRouteNode('r2-c0'),getRouteNode('r2-c1'),getRouteNode('r2-c2')].filter(Boolean);
+  if(node.row===2) return [getRouteNode('r3-c1')].filter(Boolean);
+  if(node.row===3) return [getRouteNode('r4-c0'),getRouteNode('r4-c1'),getRouteNode('r4-c2')].filter(Boolean);
+  if(node.row===4) return [getRouteNode('r5-c1')].filter(Boolean);
+  return [];
+}
+
+function showRouteAndShop(){
+  const current=getRouteNode(run.routeCurrent);
+  if(current){ current.status='completed'; }
+  const choices=availableRouteNodes(current);
+  for(const node of choices) node.status='open';
+
+  setScreen('upgradeScreen');
+  document.getElementById('upTitle').textContent=current&&current.row===5?'Road cleared — victory!':'Level '+game.level+' cleared!';
+  const subtitle=document.getElementById('upSubtitle');
+  subtitle.innerHTML=current&&current.row===5
+    ? 'Coins: <b>'+run.coins+'</b>. Every enemy on the final level was defeated.'
+    : 'Coins: <b id="coinCount">'+run.coins+'</b>. Buy upgrades, then choose an open road.';
+  const grid=document.getElementById('upGrid'); grid.innerHTML='';
   const eligible=UPGRADES.filter(u=>
     (!u.type||run.chosen.includes(u.type))&&
     (!u.once||!run.upgradesTaken.includes(u.id))
   );
-  let pool=eligible.filter(u=>upgradeTier(u)===tier);
-  if(pool.length<3&&tier==='silver') pool=eligible.filter(u=>upgradeTier(u)==='bronze');
-  const shuffled=pool.slice();
-  for(let i=shuffled.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
-  }
-  return shuffled.slice(0,3);
-}
-
-function showUpgrades(){
-  const offers=offerUpgrades();
-  const tier=offers.length?upgradeTier(offers[0]):'bronze';
-  setScreen('upgradeScreen');
-  document.getElementById('upTitle').textContent="Level "+game.level+" cleared! Choose a "+tier+" upgrade.";
-  const grid=document.getElementById('upGrid'); grid.innerHTML='';
-  for(const up of offers){
+  for(const up of eligible){
+    if(up.tier==='silver'&&run.coins<18&&run.upgradesTaken.includes(up.id)) continue;
+    const cost=upgradeCost(up);
     const tier=upgradeTier(up);
-    const el=document.createElement('div'); el.className='upCard '+tier; el.tabIndex=0; el.setAttribute('role','button');
+    const el=document.createElement('button'); el.type='button';
+    el.className='upCard '+tier;
+    el.disabled=run.coins<cost;
     el.setAttribute('aria-label',up.name+'. '+up.desc);
-    el.innerHTML='<div class="tierBadge">'+tier+' tier</div><div class="icon">'+up.icon+'</div><div class="tt">'+up.name+'</div><div class="dd">'+up.desc+'</div>';
-    const chooseUpgrade=()=>{ up.apply(run); run.upgradesTaken.push(up.id); run.level+=1; setScreen('gameScreen'); startLevel(run.level); };
-    el.onclick=chooseUpgrade;
-    el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); chooseUpgrade(); } };
+    el.innerHTML='<div class="tierBadge">'+tier+' tier · '+cost+' coins</div><div class="icon">'+up.icon+'</div><div class="tt">'+up.name+'</div><div class="dd">'+up.desc+'</div>';
+    el.onclick=()=>{
+      if(run.coins<cost||run.upgradesTaken.includes(up.id)) return;
+      run.coins-=cost;
+      up.apply(run);
+      run.upgradesTaken.push(up.id);
+      showRouteAndShop();
+    };
     grid.appendChild(el);
   }
+  renderRouteChoices(choices);
+}
+
+function renderRouteChoices(choices){
+  const route=document.getElementById('routeGrid');
+  route.innerHTML='';
+  if(choices.length===0){
+    const done=document.createElement('button');
+    done.type='button'; done.className='primary';
+    done.textContent='New Run';
+    done.onclick=()=>{ setScreen('menuScreen'); chosen=[]; renderUnitPicker(); };
+    route.appendChild(done);
+  }
+  for(let row=0;row<run.route.nodes.length;row++){
+    const rowEl=document.createElement('div');
+    rowEl.className='routeRow';
+    for(let col=0;col<3;col++){
+      const node=run.route.nodes[row][col];
+      const el=document.createElement('div');
+      if(!node){ el.className='routeNode empty'; rowEl.appendChild(el); continue; }
+      el.className='routeNode '+node.status+(node.checkpoint?' checkpoint':'');
+      el.innerHTML='<span>'+((node.checkpoint?'◆':'●'))+'</span><b>'+node.level+'</b><small>'+((node.checkpoint?'Checkpoint':node.kind))+'</small>';
+      if(node.status==='open'){
+        el.className+=' selectable';
+        el.tabIndex=0; el.setAttribute('role','button');
+        el.onclick=()=>chooseRouteNode(node);
+        el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); chooseRouteNode(node); } };
+      }
+      rowEl.appendChild(el);
+    }
+    route.appendChild(rowEl);
+  }
+}
+
+function chooseRouteNode(node){
+  run.routeCurrent=node.id;
+  run.level=node.level;
+  setScreen('gameScreen');
+  startLevel(node.level);
 }
 
 function showGameOver(){
