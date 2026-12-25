@@ -208,7 +208,7 @@ function render(){
   }
   for(const door of game.doors||[]){
     const h=door.hex; const {x,y}=hexCenter(h);
-    const unlocked=game.doorsUnlocked;
+    const unlocked=door.kind==='back'||game.doorsUnlocked;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x-HEX_SIZE*.34,y-HEX_SIZE*.48,HEX_SIZE*.68,HEX_SIZE*.96);

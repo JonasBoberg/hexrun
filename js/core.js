@@ -117,7 +117,12 @@ function buildMap(level=1){
   currentWorld=WORLD_DEFS.verdant;
   MAP.clear();
   const candidates=[];
-  const reserved=new Set([...currentWorld.playerSpawns,...currentWorld.enemySpawns,...currentWorld.enemyExtra].map(([col,row])=>col+','+row));
+  const reserved=new Set([
+    ...currentWorld.playerSpawns,
+    ...currentWorld.enemySpawns,
+    ...currentWorld.enemyExtra,
+    [0,9],[0,8],[1,9],[6,9],[7,8],
+  ].map(([col,row])=>col+','+row));
   for(let row=0;row<currentWorld.rows;row++){
     for(let col=0;col<currentWorld.cols;col++){
       const {q,r}=offsetToAxial(col,row);
@@ -197,6 +202,7 @@ function freshRun(chosen){
     level:1, depth:0,
     turns:0, kills:0, coins:0,
     routeCurrent:'r0-c1',
+    routePrevious:null,
     checkpoint:{level:1,nodeId:'r0-c1',row:0,col:1},
     route:buildRoute(),
     units: chosen.map(t=>({type:t, hp:UNIT_DEFS[t].hp, maxHp:UNIT_DEFS[t].hp, wasDead:false})),
@@ -373,26 +379,24 @@ function setupDoors(){
   if(current&&current.status==='closed') current.status='open';
   const choices=typeof availableRouteNodes==='function'?availableRouteNodes(current):[];
   game.doors=[];
-  const parent=getParentRouteNode(current);
-  if(parent){
-    const sp=offsetToAxial(4,9);
-    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:parent.id,direction:'back',kind:'back'});
+  const previous=getRouteNode(run.routePrevious);
+  if(previous&&(previous.status==='completed'||previous.status==='open')){
+    const sp=offsetToAxial(0,8);
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:previous.id,direction:'back',kind:'back',unlocked:true});
   }
-  const cols=choices.map((node,i)=>{
-    if(node.row===run.route.nodes[node.row]?.[node.col]?.row) {
-      if(node.kind==='left') return 2;
-      if(node.kind==='right') return 6;
-      if(node.kind==='checkpoint') return 4;
-    }
-    return choices.length===1?4:(i===0?2:i===choices.length-1?6:4);
-  });
+  const cols=choices.map((node,i)=>
+    node.kind==='left'?0:
+      node.kind==='right'?7:
+        choices.length===1?1:i===0?0:i===choices.length-1?7:1
+  );
   choices.forEach((node,i)=>{
-    const sp=offsetToAxial(cols[i],0);
-    if(inMap(sp.q,sp.r)&&game.levelCleared) game.doors.push({hex:sp,nodeId:node.id,direction:node.kind==='left'?'left':node.kind==='right'?'right':'straight',kind:'forward'});
+    const col=cols[i];
+    const sp=offsetToAxial(col,9);
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:node.id,direction:node.kind==='left'?'left':node.kind==='right'?'right':'straight',kind:'forward',unlocked:game.levelCleared});
   });
   if(choices.length===0&&game.levelCleared){
-    const sp=offsetToAxial(4,0);
-    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:null,direction:'exit',kind:'exit'});
+    const sp=offsetToAxial(7,8);
+    if(inMap(sp.q,sp.r)) game.doors.push({hex:sp,nodeId:null,direction:'exit',kind:'exit',unlocked:game.levelCleared});
   }
 }
 

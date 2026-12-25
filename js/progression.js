@@ -55,6 +55,17 @@ function availableRouteNodes(node){
   return [];
 }
 
+function routeEdges(){
+  const edges=[];
+  for(const row of run.route.nodes){
+    for(const node of row){
+      if(!node) continue;
+      for(const next of availableRouteNodes(node)) edges.push([node,next]);
+    }
+  }
+  return edges;
+}
+
 function renderShop(){
   if(!run) return;
   document.getElementById('shopCoins').textContent=run.coins;
@@ -112,6 +123,24 @@ function closeRouteMap(){
 function renderRouteOverview(){
   const grid=document.getElementById('routeMapGrid');
   grid.innerHTML='';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','routeConnections');
+  svg.setAttribute('viewBox','0 0 300 472');
+  svg.setAttribute('aria-hidden','true');
+  for(const [from,to] of routeEdges()){
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    const yFrom=(run.route.nodes.length-1-from.row)*80+36;
+    const yTo=(run.route.nodes.length-1-to.row)*80+36;
+    line.setAttribute('x1',String(50+from.col*100));
+    line.setAttribute('y1',String(yFrom));
+    line.setAttribute('x2',String(50+to.col*100));
+    line.setAttribute('y2',String(yTo));
+    const traversed=(from.status==='completed'||from.id===run.routeCurrent)
+      &&(to.status==='completed'||to.id===run.routeCurrent);
+    line.setAttribute('class',traversed?'routeConnection traversed':'routeConnection');
+    svg.appendChild(line);
+  }
+  grid.appendChild(svg);
   for(let row=run.route.nodes.length-1;row>=0;row--){
     const rowEl=document.createElement('div');
     rowEl.className='routeOverviewRow';
@@ -121,7 +150,7 @@ function renderRouteOverview(){
       if(!node){ el.className='routeOverviewNode empty'; rowEl.appendChild(el); continue; }
       const isCurrent=node.id===run.routeCurrent;
       el.className='routeOverviewNode '+(isCurrent?'current':node.status)+(node.checkpoint?' checkpoint':'');
-      el.innerHTML='<span>'+((node.checkpoint?'◆':'●'))+'</span><b>'+node.level+'</b><small>'+((isCurrent?'You are here':node.status==='completed'?'Completed':node.status==='open'?'Open':'Closed'))+'</small>';
+      el.innerHTML='<span>'+((node.checkpoint?'✦':'●'))+'</span><b>Level '+node.level+'</b><small>'+((isCurrent?'You are here':node.status==='completed'?'Completed':node.status==='open'?'Unlocked':'Unexplored'))+'</small>';
       rowEl.appendChild(el);
     }
     grid.appendChild(rowEl);
@@ -153,6 +182,7 @@ function syncLiveUnitsFromRun(){
 function chooseRouteNode(node){
   const previous=getRouteNode(run.routeCurrent);
   if(previous&&previous.status==='current') previous.status='open';
+  run.routePrevious=previous?.id||null;
   run.routeCurrent=node.id;
   if(node.status==='closed') node.status='open';
   run.level=node.level;
